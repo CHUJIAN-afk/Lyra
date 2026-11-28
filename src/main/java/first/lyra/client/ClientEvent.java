@@ -2,6 +2,7 @@ package first.lyra.client;
 
 import first.lyra.api.LyraAPI;
 import first.lyra.client.render.IrisCompat;
+import first.lyra.client.render.GenericParticleRenderer;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import first.lyra.Lyra;
 import first.lyra.client.light.LyraLights;
@@ -49,6 +50,7 @@ public class ClientEvent {
         LyraLights.clear();
         EffectPipeline.close();
         TrailRenderBatch.close();
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("generic_particle"), DefaultVertexFormat.POSITION), GenericParticleRenderer::setShader);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("trail_fabulous"), DefaultVertexFormat.NEW_ENTITY), TrailRenderBatch::setFabulousShader);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("model_transparency"), DefaultVertexFormat.PARTICLE), WholeModelTransparency::setShader);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("dynamic_light"), DefaultVertexFormat.POSITION), LyraLights::setShader);
@@ -68,6 +70,13 @@ public class ClientEvent {
     public static void beginFrame(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY && !IrisCompat.isShadowPass()) {
             LyraLights.beginFrame();
+        }
+    }
+
+    @SubscribeEvent
+    public static void renderParticles(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && !IrisCompat.isShadowPass()) {
+            GenericParticleRenderer.render(event);
         }
     }
 

@@ -1,5 +1,6 @@
 package first.lyra.common.particle.genericParticle;
 
+import first.lyra.client.render.GenericParticleRenderer;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -16,6 +17,7 @@ public class GenericParticleProvider implements ParticleProvider<GenericParticle
 
     @Override
     public Particle createParticle(@NotNull GenericParticleOptions options, @NotNull ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
-        return GenericParticle.createWithOptions(level, x, y, z, vx, vy, vz, sprite, options);
+        GenericParticleRenderer.add(x, y, z, vx, vy, vz, sprite, options);
+        return null;
     }
 }

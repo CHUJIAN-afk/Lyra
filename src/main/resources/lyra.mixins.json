@@ -12,6 +12,8 @@
   ],
   "client": [
     "LevelRendererMixin",
+    "ParticleEngineMixin",
+    "ParticleSpriteSetAccessor",
     "iris.IrisShadowRendererMixin",
     "LightTextureAccessor"
   ],
