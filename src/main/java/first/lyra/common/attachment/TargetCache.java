@@ -7,6 +7,7 @@ import first.lyra.register.LyraAttributeRegister;
 import it.unimi.dsi.fastutil.ints.Int2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.SectionPos;
@@ -102,42 +103,76 @@ public class TargetCache {
         int maxCellY = Mth.floor(pos.y + radius) >> 4;
         int minCellZ = Mth.floor(pos.z - radius) >> 4;
         int maxCellZ = Mth.floor(pos.z + radius) >> 4;
-        AABB searchBox = null;
+        Long2ObjectOpenHashMap<List<LivingEntity>> missingGroups = null;
+        int minMissingX = maxCellX;
+        int maxMissingX = minCellX;
+        int minMissingY = maxCellY;
+        int maxMissingY = minCellY;
+        int minMissingZ = maxCellZ;
+        int maxMissingZ = minCellZ;
         for (int cellX = minCellX; cellX <= maxCellX; cellX++) {
             for (int cellY = minCellY; cellY <= maxCellY; cellY++) {
                 for (int cellZ = minCellZ; cellZ <= maxCellZ; cellZ++) {
-                    if (!spatialGroups.containsKey(cellKey(cellX, cellY, cellZ))) {
-                        AABB cellBox = cellBox(cellX, cellY, cellZ);
-                        searchBox = searchBox == null ? cellBox : searchBox.minmax(cellBox);
+                    long key = cellKey(cellX, cellY, cellZ);
+                    if (!spatialGroups.containsKey(key)) {
+                        if (missingGroups == null) {
+                            missingGroups = new Long2ObjectOpenHashMap<>();
+                        }
+                        missingGroups.put(key, List.of());
+                        minMissingX = Math.min(minMissingX, cellX);
+                        maxMissingX = Math.max(maxMissingX, cellX);
+                        minMissingY = Math.min(minMissingY, cellY);
+                        maxMissingY = Math.max(maxMissingY, cellY);
+                        minMissingZ = Math.min(minMissingZ, cellZ);
+                        maxMissingZ = Math.max(maxMissingZ, cellZ);
                     }
                 }
             }
         }
-        if (searchBox != null) {
+        if (missingGroups != null) {
+            AABB searchBox = new AABB(minMissingX << 4, minMissingY << 4, minMissingZ << 4,
+                    (maxMissingX + 1) << 4, (maxMissingY + 1) << 4, (maxMissingZ + 1) << 4);
             for (LivingEntity entity : serverLevel.getEntitiesOfClass(LivingEntity.class, searchBox)) {
                 if (owner != entity && entity.isAlive()) {
-                    int entityCellX = Mth.floor(entity.getX()) >> 4;
-                    int entityCellY = Mth.floor(entity.getY()) >> 4;
-                    int entityCellZ = Mth.floor(entity.getZ()) >> 4;
-                    if (entityCellX >= minCellX && entityCellX <= maxCellX && entityCellY >= minCellY && entityCellY <= maxCellY && entityCellZ >= minCellZ && entityCellZ <= maxCellZ) {
-                        List<LivingEntity> cell = spatialGroups.computeIfAbsent(cellKey(entityCellX, entityCellY, entityCellZ), key -> new ArrayList<>());
-                        if (cell.stream().noneMatch(existing -> existing.getUUID().equals(entity.getUUID()))) {
-                            cell.add(entity);
+                    AABB box = entity.getBoundingBox();
+                    int minEntityCellX = Math.max(minMissingX, Mth.floor(box.minX) >> 4);
+                    int maxEntityCellX = Math.min(maxMissingX, (Mth.ceil(box.maxX) - 1) >> 4);
+                    int minEntityCellY = Math.max(minMissingY, Mth.floor(box.minY) >> 4);
+                    int maxEntityCellY = Math.min(maxMissingY, (Mth.ceil(box.maxY) - 1) >> 4);
+                    int minEntityCellZ = Math.max(minMissingZ, Mth.floor(box.minZ) >> 4);
+                    int maxEntityCellZ = Math.min(maxMissingZ, (Mth.ceil(box.maxZ) - 1) >> 4);
+                    for (int cellX = minEntityCellX; cellX <= maxEntityCellX; cellX++) {
+                        for (int cellY = minEntityCellY; cellY <= maxEntityCellY; cellY++) {
+                            for (int cellZ = minEntityCellZ; cellZ <= maxEntityCellZ; cellZ++) {
+                                long key = cellKey(cellX, cellY, cellZ);
+                                List<LivingEntity> cell = missingGroups.get(key);
+                                if (cell != null) {
+                                    if (cell.isEmpty()) {
+                                        cell = new ArrayList<>();
+                                        missingGroups.put(key, cell);
+                                    }
+                                    cell.add(entity);
+                                }
+                            }
                         }
                     }
                 }
             }
+            spatialGroups.putAll(missingGroups);
         }
+        boolean multipleCells = minCellX != maxCellX || minCellY != maxCellY || minCellZ != maxCellZ;
+        IntOpenHashSet seen = null;
         for (int cellX = minCellX; cellX <= maxCellX; cellX++) {
             for (int cellY = minCellY; cellY <= maxCellY; cellY++) {
                 for (int cellZ = minCellZ; cellZ <= maxCellZ; cellZ++) {
                     List<LivingEntity> cell = spatialGroups.get(cellKey(cellX, cellY, cellZ));
-                    if (cell == null) {
-                        continue;
-                    }
-                    for (LivingEntity entity : cell) {
-                        if (entity.isAlive() && entity.getBoundingBox().getCenter().distanceToSqr(pos) <= radiusSq) {
-                            if (filter == null || filter.test(entity)) {
+                    for (int i = 0; i < cell.size(); i++) {
+                        LivingEntity entity = cell.get(i);
+                        if (entity.isAlive() && entity.getBoundingBox().distanceToSqr(pos) < radiusSq) {
+                            if (multipleCells && seen == null) {
+                                seen = new IntOpenHashSet();
+                            }
+                            if ((seen == null || seen.add(entity.getId())) && (filter == null || filter.test(entity))) {
                                 result.add(entity);
                             }
                         }
@@ -146,10 +181,6 @@ public class TargetCache {
             }
         }
         return result;
-    }
-
-    private static AABB cellBox(int cellX, int cellY, int cellZ) {
-        return new AABB(cellX << 4, cellY << 4, cellZ << 4, (cellX + 1) << 4, (cellY + 1) << 4, (cellZ + 1) << 4);
     }
 
     // 用已分配仆从的一次攻击伤害估算集火压力。
