@@ -53,8 +53,11 @@ void main() {
     ivec2 screenPixel = ivec2(gl_FragCoord.xy);
     ivec2 pixel = ivec2(atlasPosition);
     vec4 color = texelFetch(ModelColor, pixel, 0);
+    if (color.a <= 0.0) {
+        discard;
+    }
     float depth = texelFetch(ModelDepth, pixel, 0).r;
-    if (color.a <= 0.0 || depth >= 1.0) {
+    if (depth >= 1.0) {
         discard;
     }
     color.rgb /= color.a;

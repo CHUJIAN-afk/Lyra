@@ -180,36 +180,16 @@ public final class WholeModelTransparency {
                 atlas.clear();
                 MODELS.sort(Comparator.comparingDouble(Model::distance).reversed());
                 BufferBuilder quads = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-                Material current = null;
                 for (Model model : MODELS) {
                     if (!atlas.fits(model.rect)) {
-                        if (current != null) {
-                            current.end();
-                            current = null;
-                        }
+                        atlas.draw();
                         composite(quads);
                         atlas.clear();
                         quads = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
                     }
-                    Slot slot = atlas.reserve(model.rect);
-                    for (Batch batch : model.batches) {
-                        if (current != batch.material) {
-                            if (current != null) {
-                                current.end();
-                            }
-                            current = batch.material;
-                            current.begin();
-                        }
-                        RenderSystem.viewport(slot.x - model.rect.x, slot.y - model.rect.y, width, height);
-                        RenderSystem.enableScissor(slot.x, slot.y, model.rect.width, model.rect.height);
-                        GlStateManager._drawElements(current.type.mode().asGLMode, batch.mesh.drawState().indexCount(),
-                                GL11.GL_UNSIGNED_INT, (long) batch.indexOffset * Integer.BYTES);
-                    }
-                    quad(quads, model, slot);
+                    quad(quads, model, atlas.pack(model));
                 }
-                if (current != null) {
-                    current.end();
-                }
+                atlas.draw();
                 composite(quads);
                 RenderSystem.setProjectionMatrix(projection, sorting);
                 view.popMatrix();
@@ -437,6 +417,9 @@ public final class WholeModelTransparency {
         final MeshData mesh;
         final VertexSorting sorting = RenderSystem.getVertexSorting();
         int indexOffset;
+        int layer;
+        Rect rect;
+        Slot slot;
 
         Batch(Material material, MeshData mesh) {
             this.material = material;
@@ -458,6 +441,7 @@ public final class WholeModelTransparency {
         final RenderType type;
         final ByteBufferBuilder memory;
         final List<Batch> batches = new ArrayList<>();
+        final int order = MATERIALS.size();
         BufferBuilder builder;
         VertexBuffer buffer;
         ShaderInstance shader;
@@ -530,6 +514,8 @@ public final class WholeModelTransparency {
 
     private static class Page {
         final TextureTarget target;
+        final List<Batch> draws = new ArrayList<>();
+        final Comparator<Batch> drawOrder = Comparator.comparingInt((Batch batch) -> batch.layer).thenComparingInt(batch -> batch.material.order);
         int x;
         int y;
         int rowHeight;
@@ -542,7 +528,8 @@ public final class WholeModelTransparency {
             return rect.width <= target.width && (x + rect.width <= target.width ? y + Math.max(rowHeight, rect.height) : y + rowHeight + rect.height) <= target.height;
         }
 
-        Slot reserve(Rect rect) {
+        Slot pack(Model model) {
+            Rect rect = model.rect;
             if (x + rect.width > target.width) {
                 y += rowHeight;
                 x = 0;
@@ -551,7 +538,39 @@ public final class WholeModelTransparency {
             Slot slot = new Slot(x, y);
             x += rect.width;
             rowHeight = Math.max(rowHeight, rect.height);
+            for (int layer = 0; layer < model.batches.size(); layer++) {
+                Batch batch = model.batches.get(layer);
+                batch.layer = layer;
+                batch.rect = rect;
+                batch.slot = slot;
+                draws.add(batch);
+            }
             return slot;
+        }
+
+        // 图块互不重叠，按层归并材质可保留各模型内部的绘制顺序。
+        void draw() {
+            draws.sort(drawOrder);
+            Material current = null;
+            for (Batch batch : draws) {
+                if (current != batch.material) {
+                    if (current != null) {
+                        current.end();
+                    }
+                    current = batch.material;
+                    current.begin();
+                }
+                Rect rect = batch.rect;
+                Slot slot = batch.slot;
+                RenderSystem.viewport(slot.x - rect.x, slot.y - rect.y, width, height);
+                RenderSystem.enableScissor(slot.x, slot.y, rect.width, rect.height);
+                GlStateManager._drawElements(current.type.mode().asGLMode, batch.mesh.drawState().indexCount(),
+                        GL11.GL_UNSIGNED_INT, (long) batch.indexOffset * Integer.BYTES);
+            }
+            if (current != null) {
+                current.end();
+            }
+            draws.clear();
         }
 
         void clear() {
