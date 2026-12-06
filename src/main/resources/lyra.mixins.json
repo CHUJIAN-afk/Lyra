@@ -6,7 +6,6 @@
   "mixins": [
     "CombatRulesMixin",
     "ExperienceOrbAccessor",
-    "ItemStackMixin",
     "LivingEntityMixin",
     "gecko.AttachmentEntityMixin"
   ],

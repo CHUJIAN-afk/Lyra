@@ -14,12 +14,12 @@ import first.lyra.client.render.TrailRenderBatch;
 import first.lyra.client.render.WholeModelTransparency;
 import first.lyra.client.render.EffectPipeline;
 import first.lyra.client.tooltip.LyraTooltipHandler;
-import first.lyra.client.tooltip.RarityTextRenderer;
 import first.lyra.client.tooltip.TooltipProvider;
 import first.lyra.common.dataComponent.LyraRarity;
 import first.lyra.common.item.SummonerWeaponItem;
 import first.lyra.common.particle.genericParticle.GenericParticleProvider;
 import first.lyra.register.LyraParticleRegister;
+import first.lyra.register.LyraRarityRegister;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -29,7 +29,6 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
@@ -163,17 +162,23 @@ public class ClientEvent {
 
     @SubscribeEvent
     public static void registerRarityRenderers(FMLClientSetupEvent event) {
-        LyraAPI.rarityRenderer(LyraRarity.Rainbow.textEffect().orElseThrow(), new RarityTextRenderer() {
-            @Override
-            public int color(int fallback, double time) {
-                double cycles = time / 200.0;
-                return Mth.hsvToRgb((float) (cycles - Math.floor(cycles)), 1.0F, 1.0F);
-            }
-
-            @Override
-            public void render(Context context) {
-                context.draw(0, 0, 0xFF000000 | context.color(), true);
-            }
+        LyraAPI.rarityRenderer(LyraRarityRegister.GRAY.get(), 0xFF828282);
+        LyraAPI.rarityRenderer(LyraRarityRegister.WHITE.get(), 0xFFFFFFFF);
+        LyraAPI.rarityRenderer(LyraRarityRegister.BLUE.get(), 0xFF9696FF);
+        LyraAPI.rarityRenderer(LyraRarityRegister.GREEN.get(), 0xFF96FF96);
+        LyraAPI.rarityRenderer(LyraRarityRegister.ORANGE.get(), 0xFFFFC896);
+        LyraAPI.rarityRenderer(LyraRarityRegister.LIGHT_RED.get(), 0xFFFF9696);
+        LyraAPI.rarityRenderer(LyraRarityRegister.PINK.get(), 0xFFFF96FF);
+        LyraAPI.rarityRenderer(LyraRarityRegister.LIGHT_PURPLE.get(), 0xFFD2A0FF);
+        LyraAPI.rarityRenderer(LyraRarityRegister.LIME.get(), 0xFF96FF0A);
+        LyraAPI.rarityRenderer(LyraRarityRegister.YELLOW.get(), 0xFFFFFF0A);
+        LyraAPI.rarityRenderer(LyraRarityRegister.CYAN.get(), 0xFF05C8FF);
+        LyraAPI.rarityRenderer(LyraRarityRegister.RED.get(), 0xFFFF2864);
+        LyraAPI.rarityRenderer(LyraRarityRegister.PURPLE.get(), 0xFFB428FF);
+        LyraAPI.rarityRenderer(LyraRarityRegister.RAINBOW.get(), context -> {
+            double cycles = context.time() / 200.0;
+            int rgb = Mth.hsvToRgb((float) (cycles - Math.floor(cycles)), 1.0F, 1.0F);
+            context.draw(0, 0, 0xFF000000 | rgb, true);
         });
     }
 

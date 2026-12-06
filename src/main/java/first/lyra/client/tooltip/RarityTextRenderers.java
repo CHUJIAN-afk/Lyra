@@ -1,40 +1,34 @@
 package first.lyra.client.tooltip;
 
-import net.minecraft.Util;
-import net.minecraft.client.Minecraft;
+import first.lyra.common.dataComponent.LyraRarity;
+import first.lyra.register.LyraRegistries;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 public final class RarityTextRenderers {
-    private static final ConcurrentMap<ResourceLocation, RarityTextRenderer> renderers = new ConcurrentHashMap<>();
+    private static final ConcurrentMap<LyraRarity, RarityTextRenderer> renderers = new ConcurrentHashMap<>();
 
-    public static void register(ResourceLocation id, RarityTextRenderer renderer) {
-        if (renderers.putIfAbsent(id, renderer) != null) {
+    public static void register(LyraRarity rarity, RarityTextRenderer renderer) {
+        ResourceLocation id = LyraRegistries.RARITIES.getKey(rarity);
+        if (id == null) {
+            throw new IllegalArgumentException("Cannot bind a renderer to an unregistered Lyra rarity");
+        }
+        if (renderers.putIfAbsent(rarity, renderer) != null) {
             throw new IllegalStateException("Duplicate rarity text renderer: " + id);
         }
     }
 
-    @Nullable
     public static RarityTextRenderer get(ResourceLocation id) {
-        return renderers.get(id);
-    }
-
-    public static int color(ResourceLocation id, int fallback) {
-        RarityTextRenderer renderer = get(id);
-        if (renderer != null) {
-            return renderer.color(fallback, time());
+        LyraRarity rarity = LyraRegistries.RARITIES.get(id);
+        if (rarity == null) {
+            throw new IllegalStateException("Unregistered Lyra rarity: " + id);
         }
-        return fallback;
-    }
-
-    static double time() {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level != null) {
-            return minecraft.level.getGameTime() + (double) minecraft.getTimer().getGameTimeDeltaPartialTick(true);
+        RarityTextRenderer renderer = renderers.get(rarity);
+        if (renderer == null) {
+            throw new IllegalStateException("Missing rarity text renderer for " + id);
         }
-        return Util.getMillis() / 50.0;
+        return renderer;
     }
 }

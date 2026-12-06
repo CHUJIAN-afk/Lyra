@@ -7,6 +7,7 @@ import first.lyra.register.LyraLanguageProvider;
 import first.lyra.register.*;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
@@ -23,13 +24,14 @@ public class Lyra {
         return ResourceLocation.fromNamespaceAndPath(MODID, path.toLowerCase());
     }
 
-    public Lyra(Dist dist, ModContainer container) {
+    public Lyra(Dist dist, ModContainer container, IEventBus modBus) {
         // 触发注册类的类加载，保证所有条目在 RegisterEvent 之前完成登记
         LyraAttachmentRegister.init();
         LyraAttributeRegister.init();
         LyraDataComponentRegister.init();
         LyraParticleRegister.init();
         LyraRegistries.init();
+        LyraRarityRegister.init(modBus);
         LyraDamageRegister.init();
         new LyraLanguageProvider(MODID).init();
         new LyraLootProvider(MODID).init();

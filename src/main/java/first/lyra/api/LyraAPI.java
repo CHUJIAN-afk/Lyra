@@ -12,6 +12,7 @@ import first.lyra.client.tooltip.LyraTooltipHandler;
 import first.lyra.client.tooltip.RarityTextRenderer;
 import first.lyra.client.tooltip.RarityTextRenderers;
 import first.lyra.client.tooltip.TooltipProvider;
+import first.lyra.common.dataComponent.LyraRarity;
 import first.lyra.common.network.CameraShakePayload;
 import first.lyra.utils.ParticleHelper;
 import net.minecraft.core.Holder;
@@ -51,8 +52,12 @@ public interface LyraAPI {
         LyraTooltipHandler.register(provider);
     }
 
-    static void rarityRenderer(ResourceLocation id, RarityTextRenderer renderer) {
-        RarityTextRenderers.register(id, renderer);
+    static void rarityRenderer(LyraRarity rarity, RarityTextRenderer renderer) {
+        RarityTextRenderers.register(rarity, renderer);
+    }
+
+    static void rarityRenderer(LyraRarity rarity, int argb) {
+        RarityTextRenderers.register(rarity, context -> context.draw(0, 0, argb, true));
     }
 
     static LaserRendererHelper laser() {

@@ -1,4 +1,4 @@
-# Lyra 1.21.1.37 / NeoForge
+# Lyra 1.21.1.39 / NeoForge
 
 Lyra 自带动态光照和特效合成管线，不再需要 Photon、LDLib2 或 KilaGraph。Registrate 继续以 jarjar 内置。GeckoLib 仅为可选联动，使用 Geo 虚拟实体渲染器的子模组需要自行声明 GeckoLib 4.9.3 前置。
 
@@ -143,6 +143,10 @@ LyraAPI.shakeCamera(level, position, 24f, 0.6f);
 ## 创造模式物品栏
 
 子模组直接使用 `CreativeModeTab.builder()`，在 `displayItems` 回调中手动按顺序添加物品。Lyra 不再提供 `SectionCreativeModeTab`、分段横幅或空槽填充功能。
+
+## 物品稀有度
+
+在通用代码注册 `LyraRarity`，通过 `lyra:rarity` 物品组件设置稀有度 ID，再在客户端绑定 Tooltip 标题渲染器。接入示例和旧 API 迁移见 [物品稀有度](docs/item-rarity.md)。
 
 ## 构建
 
