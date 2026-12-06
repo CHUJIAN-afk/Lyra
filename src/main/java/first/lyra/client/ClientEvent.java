@@ -14,18 +14,22 @@ import first.lyra.client.render.TrailRenderBatch;
 import first.lyra.client.render.WholeModelTransparency;
 import first.lyra.client.render.EffectPipeline;
 import first.lyra.client.tooltip.LyraTooltipHandler;
+import first.lyra.client.tooltip.RarityTextRenderer;
 import first.lyra.client.tooltip.TooltipProvider;
+import first.lyra.common.dataComponent.LyraRarity;
 import first.lyra.common.item.SummonerWeaponItem;
 import first.lyra.common.particle.genericParticle.GenericParticleProvider;
 import first.lyra.register.LyraParticleRegister;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
@@ -155,6 +159,22 @@ public class ClientEvent {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onItemTooltip(ItemTooltipEvent event) {
         LyraTooltipHandler.handler(event);
+    }
+
+    @SubscribeEvent
+    public static void registerRarityRenderers(FMLClientSetupEvent event) {
+        LyraAPI.rarityRenderer(LyraRarity.Rainbow.textEffect().orElseThrow(), new RarityTextRenderer() {
+            @Override
+            public int color(int fallback, double time) {
+                double cycles = time / 200.0;
+                return Mth.hsvToRgb((float) (cycles - Math.floor(cycles)), 1.0F, 1.0F);
+            }
+
+            @Override
+            public void render(Context context) {
+                context.draw(0, 0, 0xFF000000 | context.color(), true);
+            }
+        });
     }
 
     @SubscribeEvent

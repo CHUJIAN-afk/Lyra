@@ -9,6 +9,8 @@ import first.lyra.client.render.rendererHelper.LaserRendererHelper;
 import first.lyra.client.render.rendererHelper.LightningRendererHelper;
 import first.lyra.client.render.rendererHelper.SphereRendererHelper;
 import first.lyra.client.tooltip.LyraTooltipHandler;
+import first.lyra.client.tooltip.RarityTextRenderer;
+import first.lyra.client.tooltip.RarityTextRenderers;
 import first.lyra.client.tooltip.TooltipProvider;
 import first.lyra.common.network.CameraShakePayload;
 import first.lyra.utils.ParticleHelper;
@@ -47,6 +49,10 @@ public interface LyraAPI {
 
     static void tooltip(TooltipProvider provider) {
         LyraTooltipHandler.register(provider);
+    }
+
+    static void rarityRenderer(ResourceLocation id, RarityTextRenderer renderer) {
+        RarityTextRenderers.register(id, renderer);
     }
 
     static LaserRendererHelper laser() {

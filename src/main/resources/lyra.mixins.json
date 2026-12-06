@@ -6,11 +6,13 @@
   "mixins": [
     "CombatRulesMixin",
     "ExperienceOrbAccessor",
-    "ItemMixin",
+    "ItemStackMixin",
     "LivingEntityMixin",
     "gecko.AttachmentEntityMixin"
   ],
   "client": [
+    "ClientHooksMixin",
+    "ClientTextTooltipAccessor",
     "LevelRendererMixin",
     "ParticleEngineMixin",
     "ParticleSpriteSetAccessor",
