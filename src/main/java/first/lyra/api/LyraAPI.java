@@ -16,9 +16,11 @@ import first.lyra.common.dataComponent.LyraRarity;
 import first.lyra.common.network.CameraShakePayload;
 import first.lyra.utils.ParticleHelper;
 import net.minecraft.core.Holder;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -57,7 +59,18 @@ public interface LyraAPI {
     }
 
     static void rarityRenderer(LyraRarity rarity, int argb) {
-        RarityTextRenderers.register(rarity, context -> context.draw(0, 0, argb, true));
+        TextColor color = TextColor.fromRgb(argb & 0xFFFFFF);
+        rarityRenderer(rarity, new RarityTextRenderer() {
+            @Override
+            public TextColor nameColor(ItemStack stack, double time) {
+                return color;
+            }
+
+            @Override
+            public void render(Context context) {
+                context.draw(0, 0, argb, true);
+            }
+        });
     }
 
     static LaserRendererHelper laser() {

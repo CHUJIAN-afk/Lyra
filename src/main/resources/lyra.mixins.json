@@ -12,6 +12,7 @@
   "client": [
     "ClientHooksMixin",
     "ClientTextTooltipAccessor",
+    "ItemStackMixin",
     "LevelRendererMixin",
     "ParticleEngineMixin",
     "ParticleSpriteSetAccessor",

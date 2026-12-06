@@ -2,7 +2,12 @@ package first.lyra.client.tooltip;
 
 import first.lyra.common.dataComponent.LyraRarity;
 import first.lyra.register.LyraRegistries;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -30,5 +35,17 @@ public final class RarityTextRenderers {
             throw new IllegalStateException("Missing rarity text renderer for " + id);
         }
         return renderer;
+    }
+
+    @Nullable
+    public static TextColor nameColor(ResourceLocation id, ItemStack stack) {
+        LyraRarity rarity = LyraRegistries.RARITIES.get(id);
+        RarityTextRenderer renderer = rarity == null ? null : renderers.get(rarity);
+        return renderer == null ? null : renderer.nameColor(stack, time());
+    }
+
+    static double time() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.level == null ? Util.getMillis() / 50.0 : minecraft.level.getGameTime() + (double) minecraft.getTimer().getGameTimeDeltaPartialTick(true);
     }
 }

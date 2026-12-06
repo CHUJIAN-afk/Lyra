@@ -14,6 +14,7 @@ import first.lyra.client.render.TrailRenderBatch;
 import first.lyra.client.render.WholeModelTransparency;
 import first.lyra.client.render.EffectPipeline;
 import first.lyra.client.tooltip.LyraTooltipHandler;
+import first.lyra.client.tooltip.RarityTextRenderer;
 import first.lyra.client.tooltip.TooltipProvider;
 import first.lyra.common.dataComponent.LyraRarity;
 import first.lyra.common.item.SummonerWeaponItem;
@@ -23,7 +24,9 @@ import first.lyra.register.LyraRarityRegister;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -175,10 +178,17 @@ public class ClientEvent {
         LyraAPI.rarityRenderer(LyraRarityRegister.CYAN.get(), 0xFF05C8FF);
         LyraAPI.rarityRenderer(LyraRarityRegister.RED.get(), 0xFFFF2864);
         LyraAPI.rarityRenderer(LyraRarityRegister.PURPLE.get(), 0xFFB428FF);
-        LyraAPI.rarityRenderer(LyraRarityRegister.RAINBOW.get(), context -> {
-            double cycles = context.time() / 200.0;
-            int rgb = Mth.hsvToRgb((float) (cycles - Math.floor(cycles)), 1.0F, 1.0F);
-            context.draw(0, 0, 0xFF000000 | rgb, true);
+        LyraAPI.rarityRenderer(LyraRarityRegister.RAINBOW.get(), new RarityTextRenderer() {
+            @Override
+            public TextColor nameColor(ItemStack stack, double time) {
+                double cycles = time / 200.0;
+                return TextColor.fromRgb(Mth.hsvToRgb((float) (cycles - Math.floor(cycles)), 1.0F, 1.0F));
+            }
+
+            @Override
+            public void render(Context context) {
+                context.draw(0, 0, 0xFF000000 | nameColor(context.stack(), context.time()).getValue(), true);
+            }
         });
     }
 

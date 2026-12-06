@@ -6,11 +6,17 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 @FunctionalInterface
 public interface RarityTextRenderer {
     void render(Context context);
+
+    @Nullable
+    default TextColor nameColor(ItemStack stack, double time) {
+        return null;
+    }
 
     // time 以游戏刻为单位，包含当前帧的插值。
     record Context(ItemStack stack, Font font, FormattedCharSequence text, int x, int y, Matrix4f matrix, MultiBufferSource.BufferSource buffers, double time) {

@@ -72,9 +72,10 @@ public final class ExampleClient {
 
 Lyra 在绘制 Tooltip 中与物品名称匹配的首项文本时调用渲染器。未注册的稀有度 ID、已注册但未绑定渲染器的条目都会在绘制时抛出带 ID 的 `IllegalStateException`，客户端会崩溃。一个注册条目只能绑定一次。
 
+使用 `LyraAPI.rarityRenderer(rarity, argb)` 绑定纯色时，客户端 `ItemStack.getHoverName()` 的名称样式也会采用该颜色，供读取名称颜色的边框使用。自定义渲染器可覆写 `nameColor(ItemStack stack, double time)` 并返回 `TextColor.fromRgb(rgb)` 提供名称颜色。返回 `null` 时沿用原有名称样式。
+
 ## 迁移旧用法
 
 - 将内置常量替换为 `LyraRarityRegister` 中对应条目的 `getId()`，例如 `LyraRarity.Rainbow` 改用 `LyraRarityRegister.RAINBOW.getId()`。Lyra 自带纯色和彩虹条目的渲染器。
-- 将 `new LyraRarity(color)` 和 `new LyraRarity(color, textEffect)` 改为通用注册、设置条目 ID、客户端绑定渲染器三个步骤。原 `color(...)` 中的颜色和动画计算可移入 `render(...)`。
+- 将 `new LyraRarity(color)` 和 `new LyraRarity(color, textEffect)` 改为通用注册、设置条目 ID、客户端绑定渲染器三个步骤。需要同步名称与边框颜色的渲染器可在 `nameColor(...)` 与 `render(...)` 中复用颜色计算。
 - 将命令、数据文件和现有物品数据里的旧 `{color: ..., text_effect: ...}` 组件值替换成注册 ID 字符串，例如 `"example:storm"`。
-- `ItemStack.getHoverName()` 使用原版名称样式。Lyra 稀有度的颜色和动画通过 Tooltip 标题渲染器绘制。
