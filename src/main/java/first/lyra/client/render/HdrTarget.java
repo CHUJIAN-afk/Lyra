@@ -4,9 +4,12 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
+@OnlyIn(Dist.CLIENT)
 public class HdrTarget extends TextureTarget {
 
     public HdrTarget(int width, int height, boolean depth) {

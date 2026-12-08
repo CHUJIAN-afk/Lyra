@@ -50,16 +50,16 @@ public interface IPathEntity extends ISyncEntity {
     default void tickPath() {
         Entity entity = getSyncEntity();
         EntityPathData data = getPathData();
-        data.history.addFirst(data.node);
+        data.history.add(0, data.node);
         if (data.history.size() > 16) {
-            data.history.removeLast();
+            data.history.remove(data.history.size() - 1);
         }
         if (entity.level().isClientSide()) {
             tickSyncFields();
             data.renderKeyframesActive = data.tick != data.lastRenderTick;
             data.lastRenderTick = data.tick;
             applyPathNode(data.node);
-            PathNode previous = data.history.getFirst();
+            PathNode previous = data.history.get(0);
             entity.xo = previous.pos().x;
             entity.yo = previous.pos().y;
             entity.zo = previous.pos().z;
@@ -138,7 +138,7 @@ public interface IPathEntity extends ISyncEntity {
     default void setPath(PlannedPath path) {
         setPlannedPath(path);
         if (!path.getNodes().isEmpty()) {
-            setCurrentPathNode(path.getNodes().getFirst());
+            setCurrentPathNode(path.getNodes().get(0));
         }
     }
 
@@ -152,7 +152,7 @@ public interface IPathEntity extends ISyncEntity {
             return RenderKeyframe.interpolate(data.frames, partialTick);
         }
         if (!data.history.isEmpty()) {
-            return data.history.getFirst().lerp(data.node, partialTick);
+            return data.history.get(0).lerp(data.node, partialTick);
         }
         return data.node;
     }

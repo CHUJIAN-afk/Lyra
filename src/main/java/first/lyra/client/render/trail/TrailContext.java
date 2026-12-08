@@ -6,7 +6,10 @@ import first.lyra.common.attachmentEntity.AttachmentEntity;
 import first.lyra.common.attachmentEntity.PathNode;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Quaternionf;
 
 import java.util.ArrayList;
@@ -19,6 +22,7 @@ import java.util.Map;
  *
  * @param <T> 实体类型
  */
+@OnlyIn(Dist.CLIENT)
 public abstract class TrailContext<T extends AttachmentEntity> {
 
     /** 拖尾计时器值，>0 时显示拖尾 */
@@ -182,6 +186,6 @@ public abstract class TrailContext<T extends AttachmentEntity> {
     }
 
     private static int clampByte(float value) {
-        return Math.clamp(Math.round(value), 0, 255);
+        return Mth.clamp(Math.round(value), 0, 255);
     }
 }

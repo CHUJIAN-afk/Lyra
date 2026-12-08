@@ -1,12 +1,11 @@
 package first.lyra.common.attachmentEntity;
 
+import first.lyra.compat.network.RegistryFriendlyByteBuf;
+import first.lyra.compat.network.StreamCodec;
 import io.netty.buffer.Unpooled;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.connection.ConnectionType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -113,7 +112,7 @@ public final class SyncFieldDispatcher {
 
     public CompoundTag saveNBT(Level level) {
         CompoundTag tag = new CompoundTag();
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess(), ConnectionType.NEOFORGE);
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level != null ? level.registryAccess() : null);
         try {
             for (int i = 0; i < entries.size(); i++) {
                 buf.clear();
@@ -129,7 +128,7 @@ public final class SyncFieldDispatcher {
     }
 
     public void loadNBT(CompoundTag tag, Level level) {
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess(), ConnectionType.NEOFORGE);
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level != null ? level.registryAccess() : null);
         try {
             for (int i = 0; i < entries.size(); i++) {
                 String key = Integer.toString(i);

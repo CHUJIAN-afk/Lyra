@@ -2,15 +2,13 @@ package first.lyra.provider;
 
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.common.data.LanguageProvider;
-import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.minecraftforge.common.data.LanguageProvider;
+import net.minecraftforge.data.event.GatherDataEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.javafmlmod.FMLModContainer;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 
 public abstract class LyraAbstractLanguageProvider {
 
@@ -23,15 +21,18 @@ public abstract class LyraAbstractLanguageProvider {
     }
 
     public void init() {
-        Optional<IEventBus> optional = ModList.get().getModContainerById(modid).map(ModContainer::getEventBus);
-        optional.ifPresent(eventBus -> eventBus.addListener((GatherDataEvent event) -> {
-            translations();
-            DataGenerator generator = event.getGenerator();
-            PackOutput output = generator.getPackOutput();
-            boolean client = event.includeClient();
-            generator.addProvider(client, new Provider(output, modid, "zh_cn", zh_cnLang));
-            generator.addProvider(client, new Provider(output, modid, "en_us", en_usLang));
-        }));
+        ModList.get().getModContainerById(modid).ifPresent(container -> {
+            if (container instanceof FMLModContainer fml) {
+                fml.getEventBus().addListener((GatherDataEvent event) -> {
+                    translations();
+                    DataGenerator generator = event.getGenerator();
+                    PackOutput output = generator.getPackOutput();
+                    boolean client = event.includeClient();
+                    generator.addProvider(client, new Provider(output, modid, "zh_cn", zh_cnLang));
+                    generator.addProvider(client, new Provider(output, modid, "en_us", en_usLang));
+                });
+            }
+        });
     }
 
     public abstract void translations();

@@ -4,12 +4,12 @@ import first.lyra.common.attachmentEntity.AttachmentEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import software.bernie.geckolib.animatable.GeoAnimatable;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.core.animatable.GeoAnimatable;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-@Mixin(AttachmentEntity.class)
+@Mixin(value = AttachmentEntity.class, remap = false)
 public abstract class AttachmentEntityMixin implements GeoAnimatable {
 
     @Shadow

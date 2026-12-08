@@ -11,7 +11,10 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.lwjgl.opengl.ARBInstancedArrays;
 import org.lwjgl.opengl.GL;
@@ -26,6 +29,7 @@ import java.util.Random;
 
 import static org.lwjgl.opengl.GL33.*;
 
+@OnlyIn(Dist.CLIENT)
 public final class GenericParticleRenderer {
 
     private static final Map<Key, Batch> batches = new LinkedHashMap<>();
@@ -74,7 +78,7 @@ public final class GenericParticleRenderer {
             Minecraft minecraft = Minecraft.getInstance();
             Vec3 camera = event.getCamera().getPosition();
             Quaternionf rotation = event.getCamera().rotation();
-            float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+            float partialTick = event.getPartialTick();
             RenderSystem.enableDepthTest();
             RenderSystem.depthMask(true);
             RenderSystem.enableBlend();
@@ -88,7 +92,8 @@ public final class GenericParticleRenderer {
             int previousLight = RenderSystem.getShaderTexture(2);
             minecraft.gameRenderer.lightTexture().turnOnLightLayer();
             RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
-            shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), minecraft.getWindow());
+            Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(event.getPoseStack().last().pose());
+            EffectPipeline.applyDefaultUniforms(shader, VertexFormat.Mode.TRIANGLES, modelView, event.getProjectionMatrix(), minecraft.getWindow());
             shader.safeGetUniform("CameraRotation").set(rotation.x, rotation.y, rotation.z, rotation.w);
             for (Batch batch : batches.values()) {
                 batch.upload();
@@ -252,4 +257,3 @@ public final class GenericParticleRenderer {
         }
     }
 }
-

@@ -18,11 +18,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@OnlyIn(Dist.CLIENT)
 public class AttachmentEntityRenderDispatcher {
 
     private static final Map<AttachmentEntityType<?>, IAttachmentEntityRenderer<?>> renderers = new HashMap<>();
@@ -54,7 +57,7 @@ public class AttachmentEntityRenderDispatcher {
                     int lightCoords = Math.max(playerLight, getLightCoords(level, pos));
                     renderer.render(entity, poseStack, bufferSource, partialTick, lightCoords, renderNode);
                 }
-                if (debug && ClientConfig.DebugMode.isTrue()) {
+                if (debug && ClientConfig.DebugMode.get()) {
                     debugRender(poseStack, entity, showHitboxes, renderNode, debugConsumer);
                 }
                 poseStack.popPose();

@@ -15,14 +15,13 @@ import first.lyra.register.LyraAttachmentRegister;
 import first.lyra.register.LyraAttributeRegister;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -47,7 +46,7 @@ public abstract class LivingEntityMixin {
     protected Player lastHurtByPlayer;
 
     @Shadow
-    public abstract int getExperienceReward(ServerLevel level, @Nullable Entity killer);
+    public abstract int getExperienceReward();
 
     @Shadow
     @Final
@@ -58,20 +57,26 @@ public abstract class LivingEntityMixin {
             method = "dropAllDeathLoot",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/LivingEntity;dropExperience(Lnet/minecraft/world/entity/Entity;)V"
+                    target = "Lnet/minecraft/world/entity/LivingEntity;dropExperience()V"
             )
     )
-    private boolean dropExperience(LivingEntity instance, Entity entity, @Local(argsOnly = true) DamageSource damageSource) {
+    private boolean dropExperience(LivingEntity instance, @Local(argsOnly = true) DamageSource damageSource) {
         if (damageSource instanceof AttachmentEntityDamageSource source) {
             Player player = null;
-            if (source.getAttachmentEntity() instanceof Minion minion && minion.getOwner() instanceof Player owner) {
-                player = owner;
+            if (source.getAttachmentEntity() instanceof Minion minion) {
+                Player owner = minion.getOwner();
+                if (owner != null) {
+                    player = owner;
+                }
             }
-            if (source.getAttachmentEntity() instanceof Projectile projectile && projectile.getOwner() instanceof Player owner) {
-                player = owner;
+            if (source.getAttachmentEntity() instanceof Projectile projectile) {
+                Player owner = projectile.getOwner();
+                if (owner != null) {
+                    player = owner;
+                }
             }
             if (player != null && instance.level() instanceof ServerLevel serverlevel && !wasExperienceConsumed() && (isAlwaysExperienceDropper() || lastHurtByPlayerTime > 0 && instance.shouldDropExperience() && serverlevel.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT))) {
-                int reward = EventHooks.getExperienceDrop(instance, lastHurtByPlayer, getExperienceReward(serverlevel, entity));
+                int reward = ForgeEventFactory.getExperienceDrop(instance, lastHurtByPlayer, getExperienceReward());
                 Vec3 pos = instance.position();
                 int takeXpDelay = player.takeXpDelay;
                 while (reward > 0) {
@@ -136,5 +141,24 @@ public abstract class LivingEntityMixin {
             }
         }
         original.call(target, strength, x, z);
+    }
+
+    @WrapOperation(
+            method = "getDamageAfterArmorAbsorb",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/damagesource/CombatRules;getDamageAfterAbsorb(FFF)F"
+            )
+    )
+    private float modifyArmorValue(float damage, float totalArmor, float toughnessAttribute, Operation<Float> original, @Local(argsOnly = true) DamageSource source) {
+        if (source instanceof AttachmentEntityDamageSource damageSource) {
+            totalArmor -= damageSource.getArmorPierce();
+            Player owner = damageSource.getOwner();
+            AttributeInstance instance = owner.getAttribute(LyraAttributeRegister.SummonArmorPierce);
+            if (instance != null) {
+                totalArmor -= (float) instance.getValue();
+            }
+        }
+        return original.call(damage, Math.max(totalArmor, 0), toughnessAttribute);
     }
 }

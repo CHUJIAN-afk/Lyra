@@ -1,4 +1,9 @@
 {
+  "blend": {
+    "func": "add",
+    "srcrgb": "1",
+    "dstrgb": "1-srcalpha"
+  },
   "vertex": "lyra:effect_texture",
   "fragment": "lyra:effect_texture",
   "attributes": ["Position", "UV0", "Color"],

@@ -52,7 +52,7 @@ public interface IBlockCollision<T extends AttachmentEntity & IMomentumAttachmen
         T entity = (T) this;
         ArrayList<PathNode> history = entity.getHistoryNodes();
         if (canCollideWithBlocks() && !history.isEmpty()) {
-            Vec3 from = history.getFirst().pos();
+            Vec3 from = history.get(0).pos();
             Vec3 motion = entity.getCurrentPathNode().pos().subtract(from);
             Level level = entity.getLevel();
             // 使用原版碰撞检测算法

@@ -1,4 +1,9 @@
 {
+  "blend": {
+    "func": "add",
+    "srcrgb": "1",
+    "dstrgb": "1"
+  },
   "vertex": "lyra:effect_composite",
   "fragment": "lyra:bloom_upsample",
   "attributes": ["Position"],

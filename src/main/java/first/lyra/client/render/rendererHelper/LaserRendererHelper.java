@@ -7,6 +7,9 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.FastColor;
+import net.minecraft.util.Mth;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 
 /**
@@ -35,6 +38,7 @@ import org.joml.Matrix4f;
  *     .render(poseStack, bufferSource);
  * }</pre>
  */
+@OnlyIn(Dist.CLIENT)
 public class LaserRendererHelper {
 
     // ===================== 参数 =====================
@@ -133,7 +137,7 @@ public class LaserRendererHelper {
         int baseR = FastColor.ARGB32.red(colorRGB);
         int baseG = FastColor.ARGB32.green(colorRGB);
         int baseB = FastColor.ARGB32.blue(colorRGB);
-        int baseA = Math.clamp(Math.round(alpha * 255), 0, 255);
+        int baseA = Mth.clamp(Math.round(alpha * 255), 0, 255);
 
         for (int layer = 0; layer < layers; layer++) {
             // 层级比例: 0=最内层, 1=最外层
@@ -190,12 +194,13 @@ public class LaserRendererHelper {
      * </p>
      */
     private void emitVertex(VertexConsumer consumer, Matrix4f pose, float x, float y, float z, int color, float u, float v) {
-        consumer.addVertex(pose, x, y, z)
-                .setColor(color)
-                .setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT)
-                .setNormal(0, 0, 1);
+        consumer.vertex(pose, x, y, z)
+                .color(color)
+                .uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(LightTexture.FULL_BRIGHT)
+                .normal(0, 0, 1)
+                .endVertex();
     }
 
     private static float mix(float a, float b, float t) {

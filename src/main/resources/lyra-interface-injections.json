@@ -1,0 +1,33 @@
+{
+  "net/minecraft/world/item/ItemStack": [
+    "first/lyra/compat/component/ILyraItemStackExtension"
+  ],
+  "net/minecraft/world/item/Item$Properties": [
+    "first/lyra/compat/component/ILyraItemPropertiesExtension"
+  ],
+  "net/minecraft/world/item/Item": [
+    "first/lyra/compat/component/ILyraItemExtension"
+  ],
+  "net/minecraft/world/entity/Entity": [
+    "first/lyra/compat/attachment/IAttachmentHolder",
+    "first/lyra/compat/extension/ILyraEntityExtension"
+  ],
+  "net/minecraft/world/entity/LivingEntity": [
+    "first/lyra/compat/extension/ILyraLivingEntityExtension"
+  ],
+  "net/minecraft/world/level/Level": [
+    "first/lyra/compat/attachment/IAttachmentHolder"
+  ],
+  "net/minecraft/world/level/block/entity/BlockEntity": [
+    "first/lyra/compat/attachment/IAttachmentHolder"
+  ],
+  "net/minecraft/world/level/chunk/ChunkAccess": [
+    "first/lyra/compat/attachment/IAttachmentHolder"
+  ],
+  "net/minecraft/world/food/FoodProperties$Builder": [
+    "first/lyra/compat/extension/ILyraFoodPropertiesBuilderExtension"
+  ],
+  "net/minecraftforge/client/event/RenderLevelStageEvent": [
+    "first/lyra/compat/extension/ILyraRenderLevelStageEventExtension"
+  ]
+}

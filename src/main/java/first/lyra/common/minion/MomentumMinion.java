@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collections;
+import java.util.function.Supplier;
 
 /**
  * 基于动量物理的仆从抽象基类。
@@ -25,6 +26,10 @@ public abstract class MomentumMinion extends Minion implements IMomentumAttachme
     private float gravity = -0.08F;
 
     public MomentumMinion(Holder<AttachmentEntityType<?>> type) {
+        super(type);
+    }
+
+    public MomentumMinion(Supplier<? extends AttachmentEntityType<?>> type) {
         super(type);
     }
 
@@ -90,7 +95,7 @@ public abstract class MomentumMinion extends Minion implements IMomentumAttachme
 
     @Override
     public void setDrag(float drag) {
-        this.drag = Math.clamp(drag, 0, 1);
+        this.drag = Mth.clamp(drag, 0, 1);
     }
 
     @Override

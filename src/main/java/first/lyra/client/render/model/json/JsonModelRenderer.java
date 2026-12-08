@@ -13,18 +13,21 @@ import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
+@OnlyIn(Dist.CLIENT)
 public final class JsonModelRenderer {
 
     public static ResourceLocation resourcePath(ResourceLocation modelId) {
-        return ResourceLocation.fromNamespaceAndPath(
+        return new ResourceLocation(
                 modelId.getNamespace(),
                 "lyra_model/json/" + modelId.getPath() + "/" + fileName(modelId.getPath())
         );
     }
 
     public static ModelResourceLocation standaloneLocation(ResourceLocation modelId) {
-        return ModelResourceLocation.standalone(resourcePath(modelId));
+        return new ModelResourceLocation(resourcePath(modelId), "standalone");
     }
 
     private static String fileName(String path) {
@@ -35,11 +38,15 @@ public final class JsonModelRenderer {
     static boolean render(ModelResourceLocation modelLocation, PoseStack poseStack, MultiBufferSource bufferSource, int color, int packedLight) {
         ModelManager modelManager = Minecraft.getInstance().getModelManager();
         BakedModel model = modelManager.getModel(modelLocation);
+        if (model == modelManager.getMissingModel()) {
+            model = modelManager.getModel(new ResourceLocation(modelLocation.getNamespace(), modelLocation.getPath()));
+        }
         if (model != modelManager.getMissingModel()) {
+            BakedModel resolved = model;
             AfterimageManager.renderModel(poseStack, bufferSource, ((color >>> 24) & 255) / 255f, packedLight, source -> {
                 ColorBufferSource tinted = new ColorBufferSource(source).setColor(color | 0xFF000000);
                 VertexConsumer consumer = tinted.getBuffer(LyraRenderTypes.getModel());
-                Minecraft.getInstance().getItemRenderer().renderModelLists(model, ItemStack.EMPTY, packedLight, OverlayTexture.NO_OVERLAY, poseStack, consumer);
+                Minecraft.getInstance().getItemRenderer().renderModelLists(resolved, ItemStack.EMPTY, packedLight, OverlayTexture.NO_OVERLAY, poseStack, consumer);
             });
         }
         return true;

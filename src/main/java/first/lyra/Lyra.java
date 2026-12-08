@@ -2,17 +2,22 @@ package first.lyra;
 
 import com.tterrag.registrate.Registrate;
 import com.tterrag.registrate.util.nullness.NonNullSupplier;
-import first.lyra.client.config.ClientConfig;
-import first.lyra.register.LyraLanguageProvider;
+import first.lyra.client.LyraClientSetup;
+import first.lyra.compat.component.DataComponents;
+import first.lyra.compat.component.ModifyDefaultComponentsEvent;
+import first.lyra.compat.network.LyraNetwork;
+import first.lyra.compat.network.RegisterPayloadHandlersEvent;
+import first.lyra.compat.registry.LyraCompatRegistries;
 import first.lyra.register.*;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.ModLoader;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 @Mod(Lyra.MODID)
 public class Lyra {
@@ -21,23 +26,36 @@ public class Lyra {
     public static final NonNullSupplier<Registrate> REGISTRATE = NonNullSupplier.lazy(() -> Registrate.create(MODID));
 
     public static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MODID, path.toLowerCase());
+        return new ResourceLocation(MODID, path.toLowerCase());
     }
 
-    public Lyra(Dist dist, ModContainer container, IEventBus modBus) {
-        // 触发注册类的类加载，保证所有条目在 RegisterEvent 之前完成登记
+    public Lyra() {
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        LyraCompatRegistries.init();
+        DataComponents.init(modBus);
         LyraAttachmentRegister.init();
         LyraAttributeRegister.init();
         LyraDataComponentRegister.init();
         LyraParticleRegister.init();
         LyraRegistries.init();
         LyraRarityRegister.init(modBus);
-        LyraDamageRegister.init();
+        LyraDamageRegister.init(modBus);
+        LyraLootModifierRegister.init(modBus);
         new LyraLanguageProvider(MODID).init();
         new LyraLootProvider(MODID).init();
-        if (dist.isClient()) {
-            container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.Spec);
-            container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
-        }
+        modBus.addListener(this::onCommonSetup);
+        modBus.addListener(this::onLoadComplete);
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> LyraClientSetup::init);
+    }
+
+    private void onCommonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            LyraNetwork.initChannel();
+            ModLoader.get().postEvent(new RegisterPayloadHandlersEvent());
+        });
+    }
+
+    private void onLoadComplete(FMLLoadCompleteEvent event) {
+        event.enqueueWork(() -> ModLoader.get().postEvent(new ModifyDefaultComponentsEvent()));
     }
 }

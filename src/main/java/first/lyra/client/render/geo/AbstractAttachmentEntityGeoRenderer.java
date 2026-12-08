@@ -7,23 +7,19 @@ import first.lyra.common.attachmentEntity.AttachmentEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.core.animatable.GeoAnimatable;
+import software.bernie.geckolib.core.object.Color;
 import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
-import software.bernie.geckolib.util.Color;
 
 import java.util.List;
 import java.util.function.Function;
 
-/**
- * Geo 附件实体渲染器：在通用渲染器基础上接入 geo 模型本体渲染。
- * <p>
- * 资源路径可直接给定，也可按上下文动态解析（多形态模型）；
- * 不需要 geo 模型的渲染器直接继承 {@link AbstractAttachmentEntityRenderer}。
- * </p>
- */
+@OnlyIn(Dist.CLIENT)
 @SuppressWarnings("UnstableApiUsage")
 public abstract class AbstractAttachmentEntityGeoRenderer<T extends AttachmentEntity> extends AbstractAttachmentEntityRenderer<T> implements GeoRenderer<GeoAnimatable> {
 
@@ -47,7 +43,7 @@ public abstract class AbstractAttachmentEntityGeoRenderer<T extends AttachmentEn
         ResourceLocation textureLocation = getTextureLocation(entity);
         if (textureLocation != null) {
             RenderType renderType = getRenderType((GeoAnimatable) entity, textureLocation, bufferSource, partialTick);
-            renderer.render(poseStack, (GeoAnimatable) entity, bufferSource, renderType, renderType != null ? bufferSource.getBuffer(renderType) : null, context.packedLight, partialTick);
+            renderer.render(poseStack, (GeoAnimatable) entity, bufferSource, renderType, renderType != null ? bufferSource.getBuffer(renderType) : null, context.packedLight);
         }
     }
 

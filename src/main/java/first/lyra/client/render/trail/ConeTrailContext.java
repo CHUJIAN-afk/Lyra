@@ -9,6 +9,9 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.List;
@@ -21,6 +24,7 @@ import java.util.List;
  *
  * @param <T> 实体类型
  */
+@OnlyIn(Dist.CLIENT)
 public class ConeTrailContext<T extends AttachmentEntity> extends TrailContext<T> {
 
     /** 拖尾头部最大半径 */
@@ -64,7 +68,7 @@ public class ConeTrailContext<T extends AttachmentEntity> extends TrailContext<T
         int nodeCount = nodes.size();
         if (nodeCount > 1) {
             VertexConsumer buffer = bufferSource.getBuffer(LyraRenderTypes.getTrail());
-            PoseStack.Pose pose = poseStack.last();
+            Matrix4f pose = poseStack.last().pose();
             Vec3 renderPos = context.visualNode.pos();
             float[] cosArr = getCosArray(resolution);
             float[] sinArr = getSinArray(resolution);
@@ -94,10 +98,10 @@ public class ConeTrailContext<T extends AttachmentEntity> extends TrailContext<T
                     prevV1.set(cos1 * prevRadius, sin1 * prevRadius, 0).rotate(prev.rot());
                     prevV2.set(cos2 * prevRadius, sin2 * prevRadius, 0).rotate(prev.rot());
 
-                    buffer.addVertex(pose, crx + currV1.x, cry + currV1.y, crz + currV1.z).setColor(currARGB).setUv(0F, 0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-                    buffer.addVertex(pose, crx + currV2.x, cry + currV2.y, crz + currV2.z).setColor(currARGB).setUv(1F, 0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-                    buffer.addVertex(pose, prx + prevV2.x, pry + prevV2.y, prz + prevV2.z).setColor(prevARGB).setUv(1F, 1F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-                    buffer.addVertex(pose, prx + prevV1.x, pry + prevV1.y, prz + prevV1.z).setColor(prevARGB).setUv(0F, 1F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
+                    buffer.vertex(pose, crx + currV1.x, cry + currV1.y, crz + currV1.z).color(currARGB).uv(0F, 0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                    buffer.vertex(pose, crx + currV2.x, cry + currV2.y, crz + currV2.z).color(currARGB).uv(1F, 0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                    buffer.vertex(pose, prx + prevV2.x, pry + prevV2.y, prz + prevV2.z).color(prevARGB).uv(1F, 1F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                    buffer.vertex(pose, prx + prevV1.x, pry + prevV1.y, prz + prevV1.z).color(prevARGB).uv(0F, 1F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
                 }
             }
         }

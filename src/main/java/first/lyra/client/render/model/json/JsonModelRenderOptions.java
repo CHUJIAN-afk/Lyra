@@ -4,11 +4,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
  * Render options for a static model registered as a vanilla JSON model.
  * Animation, bones and entity state are intentionally unavailable here.
  */
+@OnlyIn(Dist.CLIENT)
 public final class JsonModelRenderOptions {
 
     private final ModelResourceLocation model;

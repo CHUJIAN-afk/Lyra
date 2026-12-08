@@ -3,19 +3,23 @@ package first.lyra.client.render;
 import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 
+@OnlyIn(Dist.CLIENT)
 public final class TrailRenderBatch {
 
-    private static ByteBufferBuilder storage;
     private static BufferBuilder vertices;
+    private static boolean building;
     private static ShaderInstance fabulousShader;
     private static final Matrix4f view = new Matrix4f();
     private static Matrix4f projection;
@@ -35,14 +39,15 @@ public final class TrailRenderBatch {
     }
 
     private static VertexConsumer trailBuffer() {
-        if (vertices == null) {
+        if (!building) {
             var trail = LyraRenderTypes.getTrail();
-            if (storage == null) {
-                storage = new ByteBufferBuilder(trail.bufferSize());
+            if (vertices == null) {
+                vertices = new BufferBuilder(trail.bufferSize());
             }
-            vertices = new BufferBuilder(storage, trail.mode(), trail.format());
+            vertices.begin(trail.mode(), trail.format());
+            building = true;
             view.set(RenderSystem.getModelViewMatrix());
-            projection = RenderSystem.getProjectionMatrix();
+            projection = new Matrix4f(RenderSystem.getProjectionMatrix());
             sorting = RenderSystem.getVertexSorting();
             fog = Fog.capture();
         }
@@ -50,20 +55,22 @@ public final class TrailRenderBatch {
     }
 
     public static void draw() {
-        if (vertices != null) {
-            var mesh = vertices.build();
-            vertices = null;
+        if (building) {
+            building = false;
+            vertices.setQuadSorting(sorting);
+            BufferBuilder.RenderedBuffer mesh = vertices.endOrDiscardIfEmpty();
             if (mesh != null) {
-                mesh.sortQuads(storage, sorting);
                 var minecraft = Minecraft.getInstance();
                 var main = minecraft.getMainRenderTarget();
                 var scene = Minecraft.useShaderTransparency() ? minecraft.levelRenderer.getParticlesTarget() : null;
                 RenderState state = new RenderState();
-                Matrix4f previousProjection = RenderSystem.getProjectionMatrix();
+                Matrix4f previousProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
                 VertexSorting previousSorting = RenderSystem.getVertexSorting();
                 Fog previousFog = Fog.capture();
                 main.bindWrite(true);
-                RenderSystem.getModelViewStack().pushMatrix().set(view);
+                PoseStack modelView = RenderSystem.getModelViewStack();
+                modelView.pushPose();
+                modelView.last().pose().set(view);
                 RenderSystem.applyModelViewMatrix();
                 RenderSystem.setProjectionMatrix(projection, sorting);
                 fog.apply();
@@ -74,13 +81,17 @@ public final class TrailRenderBatch {
                     fabulousShader.setSampler("CloudDepth", clouds.getDepthTextureId());
                     fabulousShader.safeGetUniform("HasClouds").set(minecraft.options.getCloudsType() != CloudStatus.OFF ? 1 : 0);
                     RenderSystem.disableDepthTest();
-                    LyraRenderTypes.FABULOUS_TRAIL.draw(mesh);
+                    LyraRenderTypes.FABULOUS_TRAIL.setupRenderState();
+                    BufferUploader.drawWithShader(mesh);
+                    LyraRenderTypes.FABULOUS_TRAIL.clearRenderState();
                 } else {
-                    LyraRenderTypes.getTrail().draw(mesh);
+                    LyraRenderTypes.getTrail().setupRenderState();
+                    BufferUploader.drawWithShader(mesh);
+                    LyraRenderTypes.getTrail().clearRenderState();
                 }
                 previousFog.apply();
                 RenderSystem.setProjectionMatrix(previousProjection, previousSorting);
-                RenderSystem.getModelViewStack().popMatrix();
+                modelView.popPose();
                 RenderSystem.applyModelViewMatrix();
                 state.restore();
             }
@@ -88,11 +99,8 @@ public final class TrailRenderBatch {
     }
 
     public static void close() {
-        if (storage != null) {
-            storage.close();
-            storage = null;
-            vertices = null;
-        }
+        vertices = null;
+        building = false;
     }
 
     private record Fog(float start, float end, FogShape shape, float[] color) {

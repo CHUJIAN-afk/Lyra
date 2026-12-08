@@ -9,6 +9,9 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.List;
@@ -21,6 +24,7 @@ import java.util.List;
  *
  * @param <T> 实体类型
  */
+@OnlyIn(Dist.CLIENT)
 public class RibbonTrailContext<T extends AttachmentEntity> extends TrailContext<T> {
 
     /** 尖端方向的偏移距离 */
@@ -61,7 +65,7 @@ public class RibbonTrailContext<T extends AttachmentEntity> extends TrailContext
         int nodeCount = nodes.size();
         if (nodeCount > 1) {
             VertexConsumer buffer = bufferSource.getBuffer(LyraRenderTypes.getTrail());
-            PoseStack.Pose pose = poseStack.last();
+            Matrix4f pose = poseStack.last().pose();
             Vec3 renderPos = context.visualNode.pos();
             Vector3f currTip = new Vector3f(), currBase = new Vector3f(), prevTip = new Vector3f(), prevBase = new Vector3f();
             for (int i = 0; i < nodeCount - 1; i++) {
@@ -89,10 +93,10 @@ public class RibbonTrailContext<T extends AttachmentEntity> extends TrailContext
                 float crx = (float) (curr.pos().x - renderPos.x), cry = (float) (curr.pos().y - renderPos.y), crz = (float) (curr.pos().z - renderPos.z);
                 float prx = (float) (prev.pos().x - renderPos.x), pry = (float) (prev.pos().y - renderPos.y), prz = (float) (prev.pos().z - renderPos.z);
 
-                buffer.addVertex(pose, crx + currTip.x, cry + currTip.y, crz + currTip.z).setColor(currTipColor).setUv(0F, 0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-                buffer.addVertex(pose, crx + currBase.x, cry + currBase.y, crz + currBase.z).setColor(currBaseColor).setUv(1F, 0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-                buffer.addVertex(pose, prx + prevBase.x, pry + prevBase.y, prz + prevBase.z).setColor(prevBaseColor).setUv(1F, 1F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-                buffer.addVertex(pose, prx + prevTip.x, pry + prevTip.y, prz + prevTip.z).setColor(prevTipColor).setUv(0F, 1F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
+                buffer.vertex(pose, crx + currTip.x, cry + currTip.y, crz + currTip.z).color(currTipColor).uv(0F, 0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                buffer.vertex(pose, crx + currBase.x, cry + currBase.y, crz + currBase.z).color(currBaseColor).uv(1F, 0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                buffer.vertex(pose, prx + prevBase.x, pry + prevBase.y, prz + prevBase.z).color(prevBaseColor).uv(1F, 1F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                buffer.vertex(pose, prx + prevTip.x, pry + prevTip.y, prz + prevTip.z).color(prevTipColor).uv(0F, 1F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
             }
         }
     }

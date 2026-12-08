@@ -1,4 +1,9 @@
 {
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1-srcalpha"
+  },
   "vertex": "lyra:generic_particle",
   "fragment": "lyra:generic_particle",
   "samplers": [{"name": "Sampler0"}, {"name": "Sampler2"}],

@@ -1,8 +1,12 @@
 package first.lyra.client.render;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
 /**
  * 模型渲染上下文：缩放、平移、朝向偏移与透明度距离修正系数，链式配置。
  */
+@OnlyIn(Dist.CLIENT)
 public class ModelContext {
 
     public float scaleX = 1.0F;

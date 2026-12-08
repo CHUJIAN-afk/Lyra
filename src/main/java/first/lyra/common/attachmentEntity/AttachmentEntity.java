@@ -18,10 +18,11 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 public abstract class AttachmentEntity {
 
-    protected final Holder<AttachmentEntityType<?>> type;
+    protected final Supplier<? extends AttachmentEntityType<?>> type;
     protected final ArrayList<PathNode> historyNodes = new ArrayList<>();
     protected final AttachmentEntityGoalSelector goalSelector = new AttachmentEntityGoalSelector();
     protected final SyncFieldDispatcher syncFields = SyncFieldDispatcher.create(this::registerSyncFields);
@@ -50,6 +51,10 @@ public abstract class AttachmentEntity {
     }
 
     public AttachmentEntity(Holder<AttachmentEntityType<?>> type) {
+        this((Supplier<? extends AttachmentEntityType<?>>) type::value);
+    }
+
+    public AttachmentEntity(Supplier<? extends AttachmentEntityType<?>> type) {
         this.type = type;
         init(new PathNode(Vec3.ZERO, 0, 0, 0));
         registerGoals(goalSelector);
@@ -129,9 +134,9 @@ public abstract class AttachmentEntity {
             renderKeyframesActive = tickCount != lastRenderTick;
             lastRenderTick = tickCount;
         }
-        historyNodes.addFirst(currentPathNode);
+        historyNodes.add(0, currentPathNode);
         if (historyNodes.size() > 16) {
-            historyNodes.removeLast();
+            historyNodes.remove(historyNodes.size() - 1);
         }
         if (!level.isClientSide() && currentPlannedPath != null && !currentPlannedPath.isFinished()) {
             List<RenderKeyframe> frames = currentPlannedPath.getRenderKeyframes(currentPlannedPath.getCurrentIndex());
@@ -180,7 +185,7 @@ public abstract class AttachmentEntity {
         setPlannedPath(plannedPath);
         List<PathNode> nodes = plannedPath.getNodes();
         if (!nodes.isEmpty()) {
-            this.currentPathNode = nodes.getFirst();
+            this.currentPathNode = nodes.get(0);
         }
     }
 
@@ -351,7 +356,7 @@ public abstract class AttachmentEntity {
         Vec3 currentPos = getPos();
         ArrayList<PathNode> history = getHistoryNodes();
         if (history.size() > 1) {
-            Vec3 rawVel = currentPos.subtract(history.getFirst().pos());
+            Vec3 rawVel = currentPos.subtract(history.get(0).pos());
             if (rawVel.lengthSqr() > 1e-5) {
                 return rawVel.normalize();
             }
@@ -395,6 +400,6 @@ public abstract class AttachmentEntity {
     }
 
     public AttachmentEntityType<?> getType() {
-        return type.value();
+        return type.get();
     }
 }

@@ -14,16 +14,15 @@ import first.lyra.client.tooltip.RarityTextRenderers;
 import first.lyra.client.tooltip.TooltipProvider;
 import first.lyra.common.dataComponent.LyraRarity;
 import first.lyra.common.network.CameraShakePayload;
+import first.lyra.compat.network.LyraPacketDistributor;
 import first.lyra.utils.ParticleHelper;
-import net.minecraft.core.Holder;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
  * Lyra 对外唯一入口：每个功能只暴露一个方法，直接返回该功能的实现对象。
@@ -39,6 +38,7 @@ public interface LyraAPI {
     }
 
     /** 当帧光源，由调用方配置 point()/spot()。 */
+    @OnlyIn(Dist.CLIENT)
     static DynamicLight light() {
         return LyraLights.next();
     }
@@ -46,49 +46,46 @@ public interface LyraAPI {
     /** 仅服务端广播；range 为正数，单位为格；strength 为 0～1。 */
     static void shakeCamera(Level level, Vec3 pos, float range, float strength) {
         if (level instanceof ServerLevel serverLevel) {
-            PacketDistributor.sendToPlayersNear(serverLevel, null, pos.x, pos.y, pos.z, range, new CameraShakePayload(pos, range, strength));
+            LyraPacketDistributor.sendToPlayersNear(serverLevel, null, pos.x, pos.y, pos.z, range, new CameraShakePayload(pos, range, strength));
         }
     }
 
+    @OnlyIn(Dist.CLIENT)
     static void tooltip(TooltipProvider provider) {
         LyraTooltipHandler.register(provider);
     }
 
+    @OnlyIn(Dist.CLIENT)
     static void rarityRenderer(LyraRarity rarity, RarityTextRenderer renderer) {
         RarityTextRenderers.register(rarity, renderer);
     }
 
+    @OnlyIn(Dist.CLIENT)
     static void rarityRenderer(LyraRarity rarity, int argb) {
-        TextColor color = TextColor.fromRgb(argb & 0xFFFFFF);
-        rarityRenderer(rarity, new RarityTextRenderer() {
-            @Override
-            public TextColor nameColor(ItemStack stack, double time) {
-                return color;
-            }
-
-            @Override
-            public void render(Context context) {
-                context.draw(0, 0, argb, true);
-            }
-        });
+        RarityTextRenderers.register(rarity, argb);
     }
 
+    @OnlyIn(Dist.CLIENT)
     static LaserRendererHelper laser() {
         return LaserRendererHelper.builder();
     }
 
+    @OnlyIn(Dist.CLIENT)
     static LightningRendererHelper lightning() {
         return LightningRendererHelper.builder();
     }
 
+    @OnlyIn(Dist.CLIENT)
     static SphereRendererHelper sphere() {
         return SphereRendererHelper.builder();
     }
 
+    @OnlyIn(Dist.CLIENT)
     static AfterimageContext afterimage() {
         return new AfterimageContext();
     }
 
+    @OnlyIn(Dist.CLIENT)
     static JsonModelRenderOptions model(ResourceLocation location) {
         return LyraModelRenderer.json(location);
     }

@@ -4,7 +4,7 @@ import first.lyra.register.LyraAttachmentRegister;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.attachment.IAttachmentHolder;
+import first.lyra.compat.attachment.IAttachmentHolder;
 
 import java.util.UUID;
 

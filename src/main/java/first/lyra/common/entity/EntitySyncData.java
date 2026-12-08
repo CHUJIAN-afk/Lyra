@@ -1,13 +1,12 @@
 package first.lyra.common.entity;
 
 import first.lyra.common.attachmentEntity.SyncFieldDispatcher;
+import first.lyra.compat.attachment.AttachmentSyncHandler;
+import first.lyra.compat.attachment.IAttachmentHolder;
+import first.lyra.compat.network.RegistryFriendlyByteBuf;
 import first.lyra.register.LyraAttachmentRegister;
 import io.netty.buffer.Unpooled;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.neoforge.attachment.AttachmentSyncHandler;
-import net.neoforged.neoforge.attachment.IAttachmentHolder;
-import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -51,7 +50,7 @@ public class EntitySyncData {
             }
             pending.clear();
         } else {
-            RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), entity.registryAccess(), ConnectionType.NEOFORGE);
+            RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), entity.registryAccess());
             boolean changed;
             try {
                 changed = fields.encodeChanges(buf, entity.level(), false);
@@ -67,7 +66,7 @@ public class EntitySyncData {
     }
 
     private RegistryFriendlyByteBuf buffer(byte[] bytes) {
-        return new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes), entity.registryAccess(), ConnectionType.NEOFORGE);
+        return new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes), entity.registryAccess());
     }
 
     public static final class SyncHandler implements AttachmentSyncHandler<EntitySyncData> {

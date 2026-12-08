@@ -58,7 +58,7 @@ void main() {
     local += 2.0 * cross(CameraRotation.xyz, cross(CameraRotation.xyz, local) + CameraRotation.w * local);
     position += local;
     gl_Position = ProjMat * ModelViewMat * vec4(position, 1.0);
-    vertexDistance = fog_distance(position, FogShape);
+    vertexDistance = fog_distance(ModelViewMat, position, FogShape);
     vec2 uv = (corner + 1.0) * 0.5;
     vec2 lower = center ? vec2(1.0 / 6.0, 1.0 / 3.0) : vec2(0.5, 0.0);
     vec2 upper = center ? vec2(2.0 / 6.0, 2.0 / 3.0) : vec2(1.0, 1.0);

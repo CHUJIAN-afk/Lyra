@@ -6,9 +6,12 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 
+@OnlyIn(Dist.CLIENT)
 public final class RarityTextTooltip extends ClientTextTooltip {
     private final FormattedCharSequence text;
     private final ItemStack stack;

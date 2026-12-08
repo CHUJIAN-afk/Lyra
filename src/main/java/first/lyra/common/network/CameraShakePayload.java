@@ -1,14 +1,17 @@
 package first.lyra.common.network;
 
 import first.lyra.Lyra;
-import first.lyra.client.render.CameraShake;
+import first.lyra.compat.network.ByteBufCodecs;
+import first.lyra.compat.network.CustomPacketPayload;
+import first.lyra.compat.network.IPayloadContext;
+import first.lyra.compat.network.LyraClientNetwork;
+import first.lyra.compat.network.RegistryFriendlyByteBuf;
+import first.lyra.compat.network.StreamCodec;
 import first.lyra.utils.LyraStreamCodecs;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import org.jetbrains.annotations.NotNull;
 
 public record CameraShakePayload(Vec3 pos, float range, float strength) implements CustomPacketPayload {
@@ -22,8 +25,12 @@ public record CameraShakePayload(Vec3 pos, float range, float strength) implemen
     );
 
     public static void handleClient(CameraShakePayload payload, IPayloadContext context) {
-        float distance = (float) context.player().position().distanceTo(payload.pos);
-        CameraShake.add(payload.strength * Math.max(0f, 1f - distance / payload.range));
+        Player player = context.player();
+        if (player != null) {
+            float distance = (float) player.position().distanceTo(payload.pos);
+            float amount = payload.strength * Math.max(0f, 1f - distance / payload.range);
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> LyraClientNetwork.applyCameraShake(amount));
+        }
     }
 
     @Override

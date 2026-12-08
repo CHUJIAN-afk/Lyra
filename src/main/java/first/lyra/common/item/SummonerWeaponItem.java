@@ -27,7 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.apache.commons.lang3.function.TriConsumer;
+import org.apache.logging.log4j.util.TriConsumer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,10 +43,16 @@ public class SummonerWeaponItem<T extends Minion> extends Item {
     private final Supplier<AttachmentEntityType<T>> typeSupplier;
     private final TriConsumer<@NotNull SummonerWeaponItem<T>, @NotNull Player, @NotNull ItemStack> summonConsumer;
     private final TriConsumer<@NotNull SummonerWeaponItem<T>, @NotNull Player, @NotNull ItemStack> removeConsumer;
+    private final @Nullable Supplier<Holder<SoundEvent>> lazySoundSupplier;
 
     public SummonerWeaponItem(Item.Properties properties, Supplier<AttachmentEntityType<T>> typeSupplier, @Nullable TriConsumer<@NotNull SummonerWeaponItem<T>, @NotNull Player, @NotNull ItemStack> summonAction, TriConsumer<@NotNull SummonerWeaponItem<T>, @NotNull Player, @NotNull ItemStack> removeConsumer) {
+        this(properties, typeSupplier, summonAction, removeConsumer, null);
+    }
+
+    public SummonerWeaponItem(Item.Properties properties, Supplier<AttachmentEntityType<T>> typeSupplier, @Nullable TriConsumer<@NotNull SummonerWeaponItem<T>, @NotNull Player, @NotNull ItemStack> summonAction, TriConsumer<@NotNull SummonerWeaponItem<T>, @NotNull Player, @NotNull ItemStack> removeConsumer, @Nullable Supplier<Holder<SoundEvent>> lazySoundSupplier) {
         super(properties);
         this.typeSupplier = typeSupplier;
+        this.lazySoundSupplier = lazySoundSupplier;
         this.summonConsumer = summonAction != null ? summonAction : (weapon, player, itemStack) -> {
             T minion = weapon.createMinion(player, itemStack);
             LyraHelper lyraHelper = LyraHelper.get(player);
@@ -126,6 +132,9 @@ public class SummonerWeaponItem<T extends Minion> extends Item {
     @Nullable
     public SoundEvent getSoundEvent(ItemStack itemStack) {
         Holder<SoundEvent> event = itemStack.getOrDefault(LyraDataComponentRegister.MINION_WEAPON, MinionWeapon.Empty).soundEvent();
+        if (event == null && lazySoundSupplier != null) {
+            event = lazySoundSupplier.get();
+        }
         if (event != null) {
             return event.value();
         }

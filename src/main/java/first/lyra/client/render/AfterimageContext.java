@@ -1,6 +1,10 @@
 package first.lyra.client.render;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
 /** 残影随生命进度从本体的 99% 缩小到 98%。 */
+@OnlyIn(Dist.CLIENT)
 public class AfterimageContext {
 
     /** 叠乘模型原有颜色。 */

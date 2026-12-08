@@ -3,6 +3,8 @@ package first.lyra.client.render;
 import first.lyra.client.render.trail.TrailContext;
 import first.lyra.common.attachmentEntity.AttachmentEntity;
 import first.lyra.common.attachmentEntity.PathNode;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
  * 渲染上下文：实体、视觉节点与当帧参数，以及拖尾、模型和残影子上下文。
@@ -11,6 +13,7 @@ import first.lyra.common.attachmentEntity.PathNode;
  * 颜色（含透明度）只在这里写入一次。
  * </p>
  */
+@OnlyIn(Dist.CLIENT)
 public class RenderContext<T extends AttachmentEntity> {
 
     public final T entity;

@@ -13,13 +13,13 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 public enum MinionSlotType {
-    Minion(LyraAttributeRegister.MinionMaxCount, attribute -> {
+    Minion(() -> LyraAttributeRegister.MinionMaxCount.get(), attribute -> {
         if (attribute != null) {
             return (int) attribute.getValue();
         }
         return 0;
     }),
-    Sentry(LyraAttributeRegister.SentryMaxCount,attribute -> {
+    Sentry(() -> LyraAttributeRegister.SentryMaxCount.get(), attribute -> {
         if (attribute != null) {
             return (int) attribute.getValue();
         }
@@ -27,16 +27,16 @@ public enum MinionSlotType {
     }),
     None(null, attribute -> 1000);
 
-    private final Holder<Attribute> holder;
+    private final Supplier<? extends Attribute> attribute;
     private final Function<@Nullable AttributeInstance, Integer> function;
 
-    MinionSlotType(@Nullable Holder<Attribute> supplier, Function<@Nullable AttributeInstance, Integer> function) {
-        this.holder = supplier;
+    MinionSlotType(@Nullable Supplier<? extends Attribute> supplier, Function<@Nullable AttributeInstance, Integer> function) {
+        this.attribute = supplier;
         this.function = function;
     }
 
     public int getLimit(Player player) {
-        return function.apply(holder != null ? player.getAttribute(holder) : null);
+        return function.apply(attribute != null ? player.getAttribute(attribute) : null);
     }
 
     public static Map<MinionSlotType, Integer> getLimits(Player player) {

@@ -24,7 +24,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.attachment.IAttachmentHolder;
+import first.lyra.compat.attachment.IAttachmentHolder;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;

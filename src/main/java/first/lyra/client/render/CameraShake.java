@@ -1,12 +1,15 @@
 package first.lyra.client.render;
 
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.client.event.ViewportEvent;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** 多个震动各自独立衰减，渲染时叠加合成镜头角度。 */
+@OnlyIn(Dist.CLIENT)
 public final class CameraShake {
 
     private static final List<Shake> SHAKES = new ArrayList<>();
@@ -28,7 +31,6 @@ public final class CameraShake {
                 shake.strength = 0f;
             }
         }
-        // 留一帧插值尾程再移除，避免角度跳变。
         SHAKES.removeIf(shake -> shake.previous <= 0f && shake.strength <= 0f);
     }
 

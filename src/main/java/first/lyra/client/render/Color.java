@@ -2,7 +2,10 @@ package first.lyra.client.render;
 
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
+@OnlyIn(Dist.CLIENT)
 public record Color(int argbInt) {
 
     public static final Color WHITE = new Color(-1);

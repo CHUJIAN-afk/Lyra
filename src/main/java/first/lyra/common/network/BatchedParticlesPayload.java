@@ -2,16 +2,16 @@ package first.lyra.common.network;
 
 import first.lyra.Lyra;
 import first.lyra.common.particle.genericParticle.GenericParticleOptions;
+import first.lyra.compat.network.CustomPacketPayload;
+import first.lyra.compat.network.IPayloadContext;
+import first.lyra.compat.network.RegistryFriendlyByteBuf;
+import first.lyra.compat.network.StreamCodec;
 import first.lyra.register.LyraParticleRegister;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -51,9 +51,11 @@ public record BatchedParticlesPayload(List<Entry> entries) implements CustomPack
     public static void handleClient(BatchedParticlesPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             Player player = context.player();
-            Level level = player.level();
-            for (Entry entry : payload.entries()) {
-                level.addParticle(entry.options(), false, entry.x(), entry.y(), entry.z(), entry.vx(), entry.vy(), entry.vz());
+            if (player != null) {
+                Level level = player.level();
+                for (Entry entry : payload.entries()) {
+                    level.addParticle(entry.options(), false, entry.x(), entry.y(), entry.z(), entry.vx(), entry.vy(), entry.vz());
+                }
             }
         });
     }
@@ -85,9 +87,11 @@ public record BatchedParticlesPayload(List<Entry> entries) implements CustomPack
                 buf.writeByte(fields);
             }
             if ((fields & 1) != 0) {
-                @SuppressWarnings("unchecked")
-                StreamCodec<? super RegistryFriendlyByteBuf, ParticleOptions> codec = (StreamCodec<? super RegistryFriendlyByteBuf, ParticleOptions>) type.streamCodec();
-                codec.encode(buf, options);
+                if (options instanceof GenericParticleOptions generic) {
+                    GenericParticleOptions.STREAM_CODEC.encode(buf, generic);
+                } else {
+                    options.writeToNetwork(buf);
+                }
             }
             if ((fields & 2) != 0) {
                 buf.writeDouble(x);
@@ -109,11 +113,22 @@ public record BatchedParticlesPayload(List<Entry> entries) implements CustomPack
             }
         }
 
+        @SuppressWarnings("unchecked")
         private static Entry decode(RegistryFriendlyByteBuf buf, Entry previous) {
             ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.byId(buf.readVarInt());
             assert type != null;
-            int fields = type == LyraParticleRegister.Generic.get() ? buf.readUnsignedByte() : 127;
-            ParticleOptions options = (fields & 1) != 0 ? type.streamCodec().decode(buf) : previous.options;
+            boolean generic = type == LyraParticleRegister.Generic.get();
+            int fields = generic ? buf.readUnsignedByte() : 127;
+            ParticleOptions options;
+            if ((fields & 1) != 0) {
+                if (generic) {
+                    options = GenericParticleOptions.STREAM_CODEC.decode(buf);
+                } else {
+                    options = readOptions((ParticleType<ParticleOptions>) type, buf);
+                }
+            } else {
+                options = previous.options;
+            }
             double x = readCoordinate(buf, fields, 2, previous == null ? 0.0 : previous.x);
             double y = readCoordinate(buf, fields, 4, previous == null ? 0.0 : previous.y);
             double z = readCoordinate(buf, fields, 8, previous == null ? 0.0 : previous.z);
@@ -121,6 +136,10 @@ public record BatchedParticlesPayload(List<Entry> entries) implements CustomPack
             double vy = readCoordinate(buf, fields, 32, previous == null ? 0.0 : previous.vy);
             double vz = readCoordinate(buf, fields, 64, previous == null ? 0.0 : previous.vz);
             return new Entry(options, x, y, z, vx, vy, vz);
+        }
+
+        private static <T extends ParticleOptions> T readOptions(ParticleType<T> type, RegistryFriendlyByteBuf buf) {
+            return type.getDeserializer().fromNetwork(type, buf);
         }
 
         private static int changed(double value, double previous, int mask) {

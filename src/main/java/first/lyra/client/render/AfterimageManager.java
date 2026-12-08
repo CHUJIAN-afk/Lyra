@@ -1,34 +1,36 @@
 package first.lyra.client.render;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import org.lwjgl.system.MemoryUtil;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+@OnlyIn(Dist.CLIENT)
 public final class AfterimageManager {
 
     private static final List<Image> IMAGES = new ArrayList<>();
-    private static final Map<RenderType, ByteBufferBuilder> MEMORY = new IdentityHashMap<>();
     private static final Matrix4f INVERSE_POSE = new Matrix4f();
     private static final Matrix3f INVERSE_NORMAL = new Matrix3f();
     private static RenderContext<?> context;
@@ -60,17 +62,20 @@ public final class AfterimageManager {
                 draw.accept(capture);
                 capturing = false;
                 List<Mesh> meshes = new ArrayList<>(capture.builders.size());
-                // 网格以世界锚点为原点保存，移除写入时的摄像机变换。
                 Matrix4f toWorld = new Matrix4f().translation((float) (cameraPosition.x - position.x),
                         (float) (cameraPosition.y - position.y), (float) (cameraPosition.z - position.z)).mul(INVERSE_POSE);
                 for (var entry : capture.builders.entrySet()) {
-                    MeshData mesh = entry.getValue().build();
-                    if (mesh != null) {
-                        transform(mesh, toWorld, INVERSE_NORMAL);
-                        byte[] data = new byte[mesh.vertexBuffer().remaining()];
-                        mesh.vertexBuffer().get(data);
-                        meshes.add(new Mesh(entry.getKey(), mesh.drawState(), data));
-                        mesh.close();
+                    BufferBuilder.RenderedBuffer rendered = entry.getValue().endOrDiscardIfEmpty();
+                    if (rendered != null) {
+                        if (!rendered.isEmpty()) {
+                            BufferBuilder.DrawState drawState = rendered.drawState();
+                            ByteBuffer vb = rendered.vertexBuffer();
+                            byte[] data = new byte[vb.remaining()];
+                            vb.get(data);
+                            transform(data, drawState.format(), drawState.vertexCount(), toWorld, INVERSE_NORMAL);
+                            meshes.add(new Mesh(entry.getKey(), drawState.format(), drawState.mode(), drawState.vertexCount(), drawState.indexCount(), data));
+                        }
+                        rendered.release();
                     }
                 }
                 if (!meshes.isEmpty()) {
@@ -110,41 +115,38 @@ public final class AfterimageManager {
         }
     }
 
-    static void transform(MeshData mesh, Matrix4f pose, Matrix3f normal) {
-        var state = mesh.drawState();
-        var format = state.format();
-        long address = MemoryUtil.memAddress(mesh.vertexBuffer());
-        int positionOffset = format.getOffset(VertexFormatElement.POSITION);
-        int normalOffset = format.getOffset(VertexFormatElement.NORMAL);
+    static void transform(byte[] data, VertexFormat format, int vertexCount, Matrix4f pose, Matrix3f normal) {
+        ByteBuffer buf = ByteBuffer.wrap(data).order(ByteOrder.nativeOrder());
+        int stride = format.getVertexSize();
+        int positionOffset = WholeModelTransparency.elementOffset(format, DefaultVertexFormat.ELEMENT_POSITION);
+        int normalOffset = WholeModelTransparency.elementOffset(format, DefaultVertexFormat.ELEMENT_NORMAL);
         Vector3f value = new Vector3f();
-        for (int i = 0; i < state.vertexCount(); i++) {
-            long p = address + positionOffset;
-            pose.transformPosition(MemoryUtil.memGetFloat(p), MemoryUtil.memGetFloat(p + 4), MemoryUtil.memGetFloat(p + 8), value);
-            MemoryUtil.memPutFloat(p, value.x);
-            MemoryUtil.memPutFloat(p + 4, value.y);
-            MemoryUtil.memPutFloat(p + 8, value.z);
+        for (int i = 0; i < vertexCount; i++) {
+            int base = i * stride;
+            int p = base + positionOffset;
+            pose.transformPosition(buf.getFloat(p), buf.getFloat(p + 4), buf.getFloat(p + 8), value);
+            buf.putFloat(p, value.x);
+            buf.putFloat(p + 4, value.y);
+            buf.putFloat(p + 8, value.z);
             if (normalOffset >= 0) {
-                long n = address + normalOffset;
-                normal.transform(MemoryUtil.memGetByte(n) / 127f, MemoryUtil.memGetByte(n + 1) / 127f, MemoryUtil.memGetByte(n + 2) / 127f, value);
-                MemoryUtil.memPutByte(n, (byte) Math.clamp(Math.round(value.x * 127), -127, 127));
-                MemoryUtil.memPutByte(n + 1, (byte) Math.clamp(Math.round(value.y * 127), -127, 127));
-                MemoryUtil.memPutByte(n + 2, (byte) Math.clamp(Math.round(value.z * 127), -127, 127));
+                int n = base + normalOffset;
+                normal.transform(buf.get(n) / 127f, buf.get(n + 1) / 127f, buf.get(n + 2) / 127f, value);
+                buf.put(n, (byte) Mth.clamp(Math.round(value.x * 127), -127, 127));
+                buf.put(n + 1, (byte) Mth.clamp(Math.round(value.y * 127), -127, 127));
+                buf.put(n + 2, (byte) Mth.clamp(Math.round(value.z * 127), -127, 127));
             }
-            address += format.getVertexSize();
         }
     }
 
     public static void close() {
         IMAGES.clear();
-        MEMORY.values().forEach(ByteBufferBuilder::close);
-        MEMORY.clear();
         context = null;
         cameraPosition = null;
         recording = false;
         capturing = false;
     }
 
-    record Mesh(RenderType type, MeshData.DrawState state, byte[] vertices) {
+    record Mesh(RenderType type, VertexFormat format, VertexFormat.Mode mode, int vertexCount, int indexCount, byte[] vertices) {
     }
 
     private record Image(Vec3 position, List<Mesh> meshes, int color, float alpha, int lifetime, double born, int packedLight) {
@@ -160,8 +162,11 @@ public final class AfterimageManager {
 
         @Override
         public @NotNull VertexConsumer getBuffer(@NotNull RenderType type) {
-            BufferBuilder builder = builders.computeIfAbsent(type, key -> new BufferBuilder(
-                    MEMORY.computeIfAbsent(key, ignored -> new ByteBufferBuilder(Math.max(16384, key.bufferSize()))), key.mode(), key.format()));
+            BufferBuilder builder = builders.computeIfAbsent(type, key -> {
+                BufferBuilder created = new BufferBuilder(Math.max(16384, key.bufferSize()));
+                created.begin(key.mode(), key.format());
+                return created;
+            });
             return VertexMultiConsumer.create(original.getBuffer(type), builder);
         }
     }

@@ -7,8 +7,11 @@ import first.lyra.common.attachmentEntity.AttachmentEntity;
 import first.lyra.common.attachmentEntity.PathNode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Quaternionf;
 
 /**
@@ -19,6 +22,7 @@ import org.joml.Quaternionf;
  * 或 {@link #renderModel}（模型本体）。
  * </p>
  */
+@OnlyIn(Dist.CLIENT)
 public abstract class AbstractAttachmentEntityRenderer<T extends AttachmentEntity> implements IAttachmentEntityRenderer<T> {
 
     protected RenderContext<T> context;
@@ -89,7 +93,7 @@ public abstract class AbstractAttachmentEntityRenderer<T extends AttachmentEntit
     }
 
     protected float getAlpha() {
-        return ClientConfig.AlphaModify.isTrue() ? getAlphaModify() : 1.0F;
+        return ClientConfig.AlphaModify.get() ? getAlphaModify() : 1.0F;
     }
 
     /** 第一人称下按距离淡出，避免贴脸时模型糊住视野 */
@@ -110,6 +114,6 @@ public abstract class AbstractAttachmentEntityRenderer<T extends AttachmentEntit
         if (distance >= maxDistance) {
             return 1.0F;
         }
-        return Math.clamp((float) ((distance - minDistance) / (maxDistance - minDistance)), 0.102F, 1.0F);
+        return Mth.clamp((float) ((distance - minDistance) / (maxDistance - minDistance)), 0.102F, 1.0F);
     }
 }

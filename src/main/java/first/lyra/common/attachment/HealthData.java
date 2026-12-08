@@ -5,7 +5,7 @@ import first.lyra.register.LyraDamageRegister;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.neoforged.neoforge.attachment.IAttachmentHolder;
+import first.lyra.compat.attachment.IAttachmentHolder;
 
 public class HealthData {
 

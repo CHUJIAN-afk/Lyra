@@ -14,6 +14,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * 地面召唤物基类：位置即脚下，内置水平移动与飞行移动。
@@ -25,6 +26,10 @@ public abstract class GroundMinion extends MomentumMinion implements IBlockColli
     private boolean onGround = false;
 
     public GroundMinion(Holder<AttachmentEntityType<?>> type) {
+        super(type);
+    }
+
+    public GroundMinion(Supplier<? extends AttachmentEntityType<?>> type) {
         super(type);
     }
 
@@ -114,7 +119,7 @@ public abstract class GroundMinion extends MomentumMinion implements IBlockColli
         GroundMinion entity = this;
         ArrayList<PathNode> history = entity.getHistoryNodes();
         if (!isFlying() && canCollideWithBlocks() && !history.isEmpty()) {
-            Vec3 from = history.getFirst().pos();
+            Vec3 from = history.get(0).pos();
             Vec3 motion = entity.getCurrentPathNode().pos().subtract(from);
             Level level = entity.getLevel();
             // 使用原版碰撞检测算法

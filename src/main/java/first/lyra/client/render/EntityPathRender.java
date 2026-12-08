@@ -5,7 +5,10 @@ import com.mojang.math.Axis;
 import first.lyra.common.attachmentEntity.PathNode;
 import first.lyra.common.entity.IPathEntity;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
+@OnlyIn(Dist.CLIENT)
 public class EntityPathRender {
 
     public static void translate(IPathEntity entity, PoseStack poseStack, float partialTick) {

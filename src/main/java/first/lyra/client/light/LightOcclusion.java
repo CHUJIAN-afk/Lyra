@@ -15,6 +15,8 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -24,6 +26,7 @@ import java.nio.ByteBuffer;
 import java.util.List;
 
 // 缓存光源附近的半方块遮挡体素，生成与相机方向无关的可见距离图。
+@OnlyIn(Dist.CLIENT)
 public final class LightOcclusion {
 
     private final Long2ObjectOpenHashMap<Section> sections = new Long2ObjectOpenHashMap<>();

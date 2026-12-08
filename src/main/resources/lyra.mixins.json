@@ -2,11 +2,20 @@
   "required": true,
   "minVersion": "0.8",
   "package": "first.lyra.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "lyra.refmap.json",
   "mixins": [
-    "CombatRulesMixin",
     "ExperienceOrbAccessor",
     "LivingEntityMixin",
+    "compat.BlockEntityAttachmentMixin",
+    "compat.ChunkAccessAttachmentMixin",
+    "compat.EntityAttachmentMixin",
+    "compat.FoodPropertiesBuilderCompatMixin",
+    "compat.ItemComponentMixin",
+    "compat.ItemPropertiesComponentMixin",
+    "compat.ItemStackComponentMixin",
+    "compat.LevelAttachmentMixin",
+    "compat.LivingEntityCompatMixin",
     "gecko.AttachmentEntityMixin"
   ],
   "client": [
@@ -14,10 +23,12 @@
     "ClientTextTooltipAccessor",
     "ItemStackMixin",
     "LevelRendererMixin",
+    "LightTextureAccessor",
     "ParticleEngineMixin",
     "ParticleSpriteSetAccessor",
-    "iris.IrisShadowRendererMixin",
-    "LightTextureAccessor"
+    "RenderTypeAccessor",
+    "compat.RenderLevelStageEventCompatMixin",
+    "iris.IrisShadowRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

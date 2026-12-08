@@ -7,16 +7,19 @@ import net.minecraft.Util;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 import java.util.function.Function;
 
 /**
- * Lyra 渲染类型工厂（1.21.1，26.2 对齐）。
+ * Lyra 渲染类型工厂（1.20.1）。
  * <p>
  * 模型管线：items atlas + entity translucent emissive（NEW_ENTITY 格式）。
  * 标记等 alwaysVisible 贴图使用无深度测试的半透明管线（可透视，不被方块遮挡）。
  * </p>
  */
+@OnlyIn(Dist.CLIENT)
 public class LyraRenderTypes extends RenderType {
 
     public LyraRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setupState, Runnable clearState) {

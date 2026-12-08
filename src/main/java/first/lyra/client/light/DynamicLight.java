@@ -1,8 +1,11 @@
 package first.lyra.client.light;
 
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+@OnlyIn(Dist.CLIENT)
 public class DynamicLight {
 
     public final Vector3d position = new Vector3d();

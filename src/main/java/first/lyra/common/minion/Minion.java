@@ -14,6 +14,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 public abstract class Minion extends AttachmentEntity {
 
@@ -25,6 +26,10 @@ public abstract class Minion extends AttachmentEntity {
     protected int sameSize = 1;
 
     public Minion(Holder<AttachmentEntityType<?>> type) {
+        super(type);
+    }
+
+    public Minion(Supplier<? extends AttachmentEntityType<?>> type) {
         super(type);
     }
 

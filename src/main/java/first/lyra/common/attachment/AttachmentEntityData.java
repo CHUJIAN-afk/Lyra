@@ -8,15 +8,14 @@ import first.lyra.common.minion.MinionSlotType;
 import first.lyra.register.LyraAttachmentRegister;
 import first.lyra.register.LyraRegistries;
 import first.lyra.utils.LyraStreamCodecs;
+import first.lyra.compat.attachment.AttachmentSyncHandler;
+import first.lyra.compat.attachment.IAttachmentHolder;
+import first.lyra.compat.network.RegistryFriendlyByteBuf;
 import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.attachment.AttachmentSyncHandler;
-import net.neoforged.neoforge.attachment.IAttachmentHolder;
-import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -245,7 +244,7 @@ public class AttachmentEntityData {
         }
         Map<UUID, AttachmentEntity> existing = null;
         for (byte[] payload : snapshot) {
-            RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(payload), level.registryAccess(), ConnectionType.NEOFORGE);
+            RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(payload), level.registryAccess());
             try {
                 if (existing == null) {
                     existing = new HashMap<>();
@@ -311,7 +310,7 @@ public class AttachmentEntityData {
                         if (!initialSync) {
                             entity.setClientInit(true);
                         }
-                        LyraStreamCodecs.PATH_NODE.encode(buf, entity.getHistoryNodes().getFirst());
+                        LyraStreamCodecs.PATH_NODE.encode(buf, entity.getHistoryNodes().get(0));
                     }
                 }
             }

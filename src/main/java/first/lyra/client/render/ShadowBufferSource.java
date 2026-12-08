@@ -6,39 +6,54 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 
+@OnlyIn(Dist.CLIENT)
 final class ShadowBufferSource implements MultiBufferSource {
 
     private static final VertexConsumer DISCARD = new VertexConsumer() {
         @Override
-        public @NotNull VertexConsumer addVertex(float x, float y, float z) {
+        public @NotNull VertexConsumer vertex(double x, double y, double z) {
             return this;
         }
 
         @Override
-        public @NotNull VertexConsumer setColor(int r, int g, int b, int a) {
+        public @NotNull VertexConsumer color(int r, int g, int b, int a) {
             return this;
         }
 
         @Override
-        public @NotNull VertexConsumer setUv(float u, float v) {
+        public @NotNull VertexConsumer uv(float u, float v) {
             return this;
         }
 
         @Override
-        public @NotNull VertexConsumer setUv1(int u, int v) {
+        public @NotNull VertexConsumer overlayCoords(int u, int v) {
             return this;
         }
 
         @Override
-        public @NotNull VertexConsumer setUv2(int u, int v) {
+        public @NotNull VertexConsumer uv2(int u, int v) {
             return this;
         }
 
         @Override
-        public @NotNull VertexConsumer setNormal(float x, float y, float z) {
+        public @NotNull VertexConsumer normal(float x, float y, float z) {
             return this;
+        }
+
+        @Override
+        public void endVertex() {
+        }
+
+        @Override
+        public void defaultColor(int r, int g, int b, int a) {
+        }
+
+        @Override
+        public void unsetDefaultColor() {
         }
     };
 

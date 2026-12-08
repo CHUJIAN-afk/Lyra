@@ -1,6 +1,6 @@
 package first.lyra.mixin;
 
-import net.neoforged.fml.loading.LoadingModList;
+import net.minecraftforge.fml.loading.LoadingModList;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -21,11 +21,13 @@ public class LyraMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        LoadingModList modList = LoadingModList.get();
         if (mixinClassName.contains(".gecko.")) {
-            return LoadingModList.get().getModFileById("geckolib") != null;
+            return modList != null && modList.getModFileById("geckolib") != null;
         }
         if (mixinClassName.contains(".iris.")) {
-            return LoadingModList.get().getModFileById("iris") != null;
+            return modList != null && (modList.getModFileById("oculus") != null
+                    || modList.getModFileById("iris") != null);
         }
         return true;
     }

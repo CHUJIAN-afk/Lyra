@@ -11,11 +11,17 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.function.Supplier;
+
 public abstract class Projectile extends MomentumAttachmentEntity {
 
     protected int maxTickCount = 200;
 
     public Projectile(Holder<AttachmentEntityType<?>> type) {
+        super(type);
+    }
+
+    public Projectile(Supplier<? extends AttachmentEntityType<?>> type) {
         super(type);
     }
 

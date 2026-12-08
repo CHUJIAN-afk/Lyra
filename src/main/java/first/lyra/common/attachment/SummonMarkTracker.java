@@ -5,12 +5,12 @@ import first.lyra.common.summonMark.SummonMarkInstance;
 import first.lyra.common.summonMark.SummonMarkType;
 import first.lyra.register.LyraAttachmentRegister;
 import first.lyra.utils.LyraStreamCodecs;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import first.lyra.compat.attachment.AttachmentSyncHandler;
+import first.lyra.compat.attachment.IAttachmentHolder;
+import first.lyra.compat.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.attachment.AttachmentSyncHandler;
-import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
