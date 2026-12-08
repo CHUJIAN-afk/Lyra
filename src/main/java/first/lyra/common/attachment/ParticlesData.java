@@ -20,7 +20,10 @@ public class ParticlesData {
             if (!data.entries.isEmpty()) {
                 List<BatchedParticlesPayload.Entry> snapshot = new ArrayList<>(data.entries);
                 data.entries.clear();
-                PacketDistributor.sendToPlayersInDimension((ServerLevel) level, new BatchedParticlesPayload(snapshot));
+                for (int start = 0; start < snapshot.size(); start += BatchedParticlesPayload.MAX_ENTRIES) {
+                    int end = Math.min(start + BatchedParticlesPayload.MAX_ENTRIES, snapshot.size());
+                    PacketDistributor.sendToPlayersInDimension((ServerLevel) level, new BatchedParticlesPayload(snapshot.subList(start, end)));
+                }
             }
         }
     }

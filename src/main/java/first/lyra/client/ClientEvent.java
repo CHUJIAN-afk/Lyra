@@ -57,6 +57,7 @@ public class ClientEvent {
         EffectPipeline.close();
         TrailRenderBatch.close();
         event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("generic_particle"), DefaultVertexFormat.POSITION), GenericParticleRenderer::setShader);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("trail_mixed"), DefaultVertexFormat.NEW_ENTITY), TrailRenderBatch::setEmissiveShader);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("trail_fabulous"), DefaultVertexFormat.NEW_ENTITY), TrailRenderBatch::setFabulousShader);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("model_transparency"), DefaultVertexFormat.PARTICLE), WholeModelTransparency::setShader);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("dynamic_light"), DefaultVertexFormat.POSITION), LyraLights::setShader);

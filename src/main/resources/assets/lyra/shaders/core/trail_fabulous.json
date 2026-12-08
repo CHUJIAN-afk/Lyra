@@ -1,5 +1,5 @@
 {
-  "vertex": "rendertype_entity_translucent",
+  "vertex": "lyra:trail_mixed",
   "fragment": "lyra:trail_fabulous",
   "samplers": [
     {"name": "Sampler0"},

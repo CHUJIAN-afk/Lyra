@@ -1,6 +1,8 @@
 package first.lyra.common.network;
 
 import first.lyra.Lyra;
+import io.netty.handler.codec.DecoderException;
+import io.netty.handler.codec.EncoderException;
 import first.lyra.common.particle.genericParticle.GenericParticleOptions;
 import first.lyra.register.LyraParticleRegister;
 import net.minecraft.core.particles.ParticleOptions;
@@ -20,10 +22,15 @@ import java.util.List;
 // 通用粒子可继承包内上一条通用粒子的参数与坐标。
 public record BatchedParticlesPayload(List<Entry> entries) implements CustomPacketPayload {
 
+    public static final int MAX_ENTRIES = 65536;
+
     public static final Type<BatchedParticlesPayload> TYPE = new Type<>(Lyra.rl("batched_particles"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BatchedParticlesPayload> STREAM_CODEC = StreamCodec.of(
             (buf, payload) -> {
+                if (payload.entries.size() > MAX_ENTRIES) {
+                    throw new EncoderException("Too many batched particles");
+                }
                 buf.writeVarInt(payload.entries.size());
                 Entry previous = null;
                 for (Entry entry : payload.entries) {
@@ -35,7 +42,10 @@ public record BatchedParticlesPayload(List<Entry> entries) implements CustomPack
             },
             buf -> {
                 int count = buf.readVarInt();
-                List<Entry> entries = new ArrayList<>(Math.min(count, 65536));
+                if (count < 0 || count > MAX_ENTRIES || count > buf.readableBytes()) {
+                    throw new DecoderException("Invalid particle batch size: " + count);
+                }
+                List<Entry> entries = new ArrayList<>(Math.min(count, 256));
                 Entry previous = null;
                 for (int i = 0; i < count; i++) {
                     Entry entry = Entry.decode(buf, previous);
@@ -111,8 +121,13 @@ public record BatchedParticlesPayload(List<Entry> entries) implements CustomPack
 
         private static Entry decode(RegistryFriendlyByteBuf buf, Entry previous) {
             ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.byId(buf.readVarInt());
-            assert type != null;
+            if (type == null) {
+                throw new DecoderException("Unknown particle type");
+            }
             int fields = type == LyraParticleRegister.Generic.get() ? buf.readUnsignedByte() : 127;
+            if ((fields & 128) != 0 || ((fields & 1) == 0 && previous == null)) {
+                throw new DecoderException("Invalid particle delta header");
+            }
             ParticleOptions options = (fields & 1) != 0 ? type.streamCodec().decode(buf) : previous.options;
             double x = readCoordinate(buf, fields, 2, previous == null ? 0.0 : previous.x);
             double y = readCoordinate(buf, fields, 4, previous == null ? 0.0 : previous.y);

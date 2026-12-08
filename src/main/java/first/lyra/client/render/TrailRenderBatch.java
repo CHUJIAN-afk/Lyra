@@ -16,11 +16,21 @@ public final class TrailRenderBatch {
 
     private static ByteBufferBuilder storage;
     private static BufferBuilder vertices;
+    private static boolean hasEmissive;
+    private static ShaderInstance emissiveShader;
     private static ShaderInstance fabulousShader;
     private static final Matrix4f view = new Matrix4f();
     private static Matrix4f projection;
     private static VertexSorting sorting;
     private static Fog fog;
+
+    public static void setEmissiveShader(ShaderInstance shader) {
+        emissiveShader = shader;
+    }
+
+    static ShaderInstance emissiveShader() {
+        return emissiveShader;
+    }
 
     public static void setFabulousShader(ShaderInstance shader) {
         fabulousShader = shader;
@@ -31,21 +41,26 @@ public final class TrailRenderBatch {
     }
 
     public static MultiBufferSource collect(MultiBufferSource buffers) {
-        return type -> type == LyraRenderTypes.getTrail() ? trailBuffer() : buffers.getBuffer(type);
+        return type -> {
+            boolean emissive = type == LyraRenderTypes.getTrail(true);
+            return emissive || type == LyraRenderTypes.getTrail() ? trailBuffer(emissive) : buffers.getBuffer(type);
+        };
     }
 
-    private static VertexConsumer trailBuffer() {
+    private static VertexConsumer trailBuffer(boolean emissive) {
         if (vertices == null) {
             var trail = LyraRenderTypes.getTrail();
             if (storage == null) {
                 storage = new ByteBufferBuilder(trail.bufferSize());
             }
             vertices = new BufferBuilder(storage, trail.mode(), trail.format());
+            hasEmissive = false;
             view.set(RenderSystem.getModelViewMatrix());
             projection = RenderSystem.getProjectionMatrix();
             sorting = RenderSystem.getVertexSorting();
             fog = Fog.capture();
         }
+        hasEmissive |= emissive;
         return vertices;
     }
 
@@ -76,7 +91,7 @@ public final class TrailRenderBatch {
                     RenderSystem.disableDepthTest();
                     LyraRenderTypes.FABULOUS_TRAIL.draw(mesh);
                 } else {
-                    LyraRenderTypes.getTrail().draw(mesh);
+                    LyraRenderTypes.getTrail(hasEmissive).draw(mesh);
                 }
                 previousFog.apply();
                 RenderSystem.setProjectionMatrix(previousProjection, previousSorting);

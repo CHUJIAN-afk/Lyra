@@ -156,3 +156,5 @@ $env:JAVA_HOME = 'C:\Users\l1518\.jdks\jbr-21.0.11'
 ```
 
 构建产物位于 `build/libs`，可通过 `publishToMavenLocal` 供本地子模组使用。
+
+NeoForge GameTest: `./gradlew runGameTestServer -PlyraGameTests`.
