@@ -2,12 +2,10 @@ package first.lyra.client.render.trail;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import first.lyra.client.render.LyraRenderTypes;
 import first.lyra.client.render.RenderContext;
 import first.lyra.common.attachmentEntity.AttachmentEntity;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
@@ -29,6 +27,12 @@ import java.util.List;
 public class DropletTrailContext<T extends AttachmentEntity> extends ConeTrailContext<T> {
 
     @Override
+    public DropletTrailContext<T> emissive() {
+        super.emissive();
+        return this;
+    }
+
+    @Override
     public void render(PoseStack poseStack, MultiBufferSource bufferSource, RenderContext<T> context) {
         List<InterpolatedNode> nodes = buildSmoothNodes(context.entity, context.visualNode, context.partialTick);
         int nodeCount = nodes.size();
@@ -40,7 +44,8 @@ public class DropletTrailContext<T extends AttachmentEntity> extends ConeTrailCo
 
     /** 渲染头部半球：在首个平滑节点处画半圆封顶 */
     private void renderHead(PoseStack poseStack, MultiBufferSource bufferSource, RenderContext<T> context, InterpolatedNode headNode) {
-        VertexConsumer buffer = bufferSource.getBuffer(LyraRenderTypes.getTrail());
+        VertexConsumer buffer = trailBuffer(bufferSource);
+        int overlay = trailOverlay();
         Matrix4f pose = poseStack.last().pose();
         float[] cosArr = getCosArray(resolution);
         float[] sinArr = getSinArray(resolution);
@@ -69,10 +74,10 @@ public class DropletTrailContext<T extends AttachmentEntity> extends ConeTrailCo
                 v3.set(cos2 * r2, sin2 * r2, h2).rotate(headNode.rot());
                 v4.set(cos1 * r2, sin1 * r2, h2).rotate(headNode.rot());
 
-                buffer.vertex(pose, hrx + v1.x, hry + v1.y, hrz + v1.z).color(headARGB).uv(0F, 0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
-                buffer.vertex(pose, hrx + v2.x, hry + v2.y, hrz + v2.z).color(headARGB).uv(1F, 0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
-                buffer.vertex(pose, hrx + v3.x, hry + v3.y, hrz + v3.z).color(headARGB).uv(1F, 1F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
-                buffer.vertex(pose, hrx + v4.x, hry + v4.y, hrz + v4.z).color(headARGB).uv(0F, 1F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                buffer.vertex(pose, hrx + v1.x, hry + v1.y, hrz + v1.z).color(headARGB).uv(0F, 0F).overlayCoords(overlay).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                buffer.vertex(pose, hrx + v2.x, hry + v2.y, hrz + v2.z).color(headARGB).uv(1F, 0F).overlayCoords(overlay).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                buffer.vertex(pose, hrx + v3.x, hry + v3.y, hrz + v3.z).color(headARGB).uv(1F, 1F).overlayCoords(overlay).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                buffer.vertex(pose, hrx + v4.x, hry + v4.y, hrz + v4.z).color(headARGB).uv(0F, 1F).overlayCoords(overlay).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
             }
         }
     }

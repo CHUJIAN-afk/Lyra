@@ -27,6 +27,7 @@ public class LyraRenderTypes extends RenderType {
     }
 
     private static final RenderType TRAIL = trail("lyra_trail", RENDERTYPE_ENTITY_TRANSLUCENT_SHADER, LEQUAL_DEPTH_TEST);
+    private static final RenderType EMISSIVE_TRAIL = trail("lyra_emissive_trail", new ShaderStateShard(TrailRenderBatch::emissiveShader), LEQUAL_DEPTH_TEST);
     static final RenderType FABULOUS_TRAIL = trail("lyra_fabulous_trail", new ShaderStateShard(TrailRenderBatch::fabulousShader), NO_DEPTH_TEST);
 
     private static RenderType trail(String name, ShaderStateShard shader, DepthTestStateShard depthTest) {
@@ -45,6 +46,10 @@ public class LyraRenderTypes extends RenderType {
 
     public static RenderType getTrail() {
         return TRAIL;
+    }
+
+    public static RenderType getTrail(boolean emissive) {
+        return emissive ? EMISSIVE_TRAIL : TRAIL;
     }
 
     public static RenderType getModel() {

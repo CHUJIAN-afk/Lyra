@@ -20,11 +20,21 @@ public final class TrailRenderBatch {
 
     private static BufferBuilder vertices;
     private static boolean building;
+    private static boolean hasEmissive;
+    private static ShaderInstance emissiveShader;
     private static ShaderInstance fabulousShader;
     private static final Matrix4f view = new Matrix4f();
     private static Matrix4f projection;
     private static VertexSorting sorting;
     private static Fog fog;
+
+    public static void setEmissiveShader(ShaderInstance shader) {
+        emissiveShader = shader;
+    }
+
+    static ShaderInstance emissiveShader() {
+        return emissiveShader;
+    }
 
     public static void setFabulousShader(ShaderInstance shader) {
         fabulousShader = shader;
@@ -35,22 +45,27 @@ public final class TrailRenderBatch {
     }
 
     public static MultiBufferSource collect(MultiBufferSource buffers) {
-        return type -> type == LyraRenderTypes.getTrail() ? trailBuffer() : buffers.getBuffer(type);
+        return type -> {
+            boolean emissive = type == LyraRenderTypes.getTrail(true);
+            return emissive || type == LyraRenderTypes.getTrail() ? trailBuffer(emissive) : buffers.getBuffer(type);
+        };
     }
 
-    private static VertexConsumer trailBuffer() {
+    private static VertexConsumer trailBuffer(boolean emissive) {
         if (!building) {
             var trail = LyraRenderTypes.getTrail();
             if (vertices == null) {
-                vertices = new BufferBuilder(trail.bufferSize());
+                vertices = new ManagedBufferBuilder(trail.bufferSize());
             }
             vertices.begin(trail.mode(), trail.format());
             building = true;
+            hasEmissive = false;
             view.set(RenderSystem.getModelViewMatrix());
             projection = new Matrix4f(RenderSystem.getProjectionMatrix());
             sorting = RenderSystem.getVertexSorting();
             fog = Fog.capture();
         }
+        hasEmissive |= emissive;
         return vertices;
     }
 
@@ -85,9 +100,10 @@ public final class TrailRenderBatch {
                     BufferUploader.drawWithShader(mesh);
                     LyraRenderTypes.FABULOUS_TRAIL.clearRenderState();
                 } else {
-                    LyraRenderTypes.getTrail().setupRenderState();
+                    var trail = LyraRenderTypes.getTrail(hasEmissive);
+                    trail.setupRenderState();
                     BufferUploader.drawWithShader(mesh);
-                    LyraRenderTypes.getTrail().clearRenderState();
+                    trail.clearRenderState();
                 }
                 previousFog.apply();
                 RenderSystem.setProjectionMatrix(previousProjection, previousSorting);

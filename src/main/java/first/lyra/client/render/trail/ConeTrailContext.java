@@ -36,6 +36,23 @@ public class ConeTrailContext<T extends AttachmentEntity> extends TrailContext<T
     /** 圆锥截面正多边形边数 */
     public int resolution = 6;
 
+    private boolean emissive;
+
+    /** Opt out of directional lighting for energy trails while retaining fog and transparency. */
+    public ConeTrailContext<T> emissive() {
+        emissive = true;
+        return this;
+    }
+
+    protected VertexConsumer trailBuffer(MultiBufferSource buffers) {
+        return buffers.getBuffer(LyraRenderTypes.getTrail(emissive));
+    }
+
+    protected int trailOverlay() {
+        // The reserved overlay X keeps lit and unlit quads in one depth-sorted batch.
+        return emissive ? OverlayTexture.NO_OVERLAY | 0xffff : OverlayTexture.NO_OVERLAY;
+    }
+
     public ConeTrailContext<T> maxRadius(float radius) {
         this.maxRadius = radius;
         return this;
@@ -67,7 +84,8 @@ public class ConeTrailContext<T extends AttachmentEntity> extends TrailContext<T
     protected void renderCone(PoseStack poseStack, MultiBufferSource bufferSource, RenderContext<T> context, List<InterpolatedNode> nodes) {
         int nodeCount = nodes.size();
         if (nodeCount > 1) {
-            VertexConsumer buffer = bufferSource.getBuffer(LyraRenderTypes.getTrail());
+            VertexConsumer buffer = trailBuffer(bufferSource);
+            int overlay = trailOverlay();
             Matrix4f pose = poseStack.last().pose();
             Vec3 renderPos = context.visualNode.pos();
             float[] cosArr = getCosArray(resolution);
@@ -98,10 +116,10 @@ public class ConeTrailContext<T extends AttachmentEntity> extends TrailContext<T
                     prevV1.set(cos1 * prevRadius, sin1 * prevRadius, 0).rotate(prev.rot());
                     prevV2.set(cos2 * prevRadius, sin2 * prevRadius, 0).rotate(prev.rot());
 
-                    buffer.vertex(pose, crx + currV1.x, cry + currV1.y, crz + currV1.z).color(currARGB).uv(0F, 0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
-                    buffer.vertex(pose, crx + currV2.x, cry + currV2.y, crz + currV2.z).color(currARGB).uv(1F, 0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
-                    buffer.vertex(pose, prx + prevV2.x, pry + prevV2.y, prz + prevV2.z).color(prevARGB).uv(1F, 1F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
-                    buffer.vertex(pose, prx + prevV1.x, pry + prevV1.y, prz + prevV1.z).color(prevARGB).uv(0F, 1F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                    buffer.vertex(pose, crx + currV1.x, cry + currV1.y, crz + currV1.z).color(currARGB).uv(0F, 0F).overlayCoords(overlay).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                    buffer.vertex(pose, crx + currV2.x, cry + currV2.y, crz + currV2.z).color(currARGB).uv(1F, 0F).overlayCoords(overlay).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                    buffer.vertex(pose, prx + prevV2.x, pry + prevV2.y, prz + prevV2.z).color(prevARGB).uv(1F, 1F).overlayCoords(overlay).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
+                    buffer.vertex(pose, prx + prevV1.x, pry + prevV1.y, prz + prevV1.z).color(prevARGB).uv(0F, 1F).overlayCoords(overlay).uv2(LightTexture.FULL_BRIGHT).normal(0, 0, 1).endVertex();
                 }
             }
         }
