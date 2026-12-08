@@ -517,6 +517,7 @@ public final class WholeModelTransparency {
                 vbo = GL15.glGenBuffers();
                 ibo = GL15.glGenBuffers();
             }
+            BufferUploader.invalidate();
             GL30.glBindVertexArray(vao);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
             GL15.glBufferData(GL15.GL_ARRAY_BUFFER, vertexStage, GL15.GL_DYNAMIC_DRAW);
@@ -536,6 +537,7 @@ public final class WholeModelTransparency {
             if (blend == null) {
                 blend = Blend.current();
             }
+            BufferUploader.invalidate();
             GL30.glBindVertexArray(vao);
             shader = RenderSystem.getShader();
             EffectPipeline.applyDefaultUniforms(shader, type.mode(), VIEW, PROJECTION, Minecraft.getInstance().getWindow());
@@ -547,6 +549,7 @@ public final class WholeModelTransparency {
 
         void end() {
             shader.clear();
+            BufferUploader.invalidate();
             GL30.glBindVertexArray(0);
             type.clearRenderState();
         }

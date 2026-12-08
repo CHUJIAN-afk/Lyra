@@ -1,6 +1,7 @@
 package first.lyra.client.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import first.lyra.common.particle.genericParticle.GenericParticleOptions;
 import first.lyra.mixin.ParticleSpriteSetAccessor;
@@ -109,6 +110,7 @@ public final class GenericParticleRenderer {
                 glBindTexture(GL_TEXTURE_BUFFER, frames.texture);
                 glUniform1i(glGetUniformLocation(shader.getId(), "SpriteFrames"), 2);
                 glActiveTexture(activeTexture);
+                BufferUploader.invalidate();
                 glBindVertexArray(batch.vao);
                 glDrawArraysInstanced(GL_TRIANGLES, 0, 12, batch.particles.size());
             }
@@ -192,6 +194,7 @@ public final class GenericParticleRenderer {
                 if (vao == 0) {
                     vao = glGenVertexArrays();
                     buffer = glGenBuffers();
+                    BufferUploader.invalidate();
                     glBindVertexArray(vao);
                     glBindBuffer(GL_ARRAY_BUFFER, buffer);
                     String[] names = {"InstancePosition", "InstanceVelocity", "InstanceProperties"};
