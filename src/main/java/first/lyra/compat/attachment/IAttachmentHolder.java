@@ -1,5 +1,7 @@
 package first.lyra.compat.attachment;
 
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -33,7 +35,11 @@ public interface IAttachmentHolder {
     }
 
     default <T> @Nullable T setData(AttachmentType<T> type, T data) {
-        return lyra$getAttachments().setData(type, data);
+        T previous = lyra$getAttachments().setData(type, data);
+        if (type.isSerializable()) {
+            lyra$markAttachmentDirty();
+        }
+        return previous;
     }
 
     default <T> @Nullable T setData(Supplier<? extends AttachmentType<T>> type, T data) {
@@ -41,7 +47,11 @@ public interface IAttachmentHolder {
     }
 
     default <T> @Nullable T removeData(AttachmentType<T> type) {
-        return lyra$getAttachments().removeData(type);
+        T previous = lyra$getAttachments().removeData(type);
+        if (previous != null && type.isSerializable()) {
+            lyra$markAttachmentDirty();
+        }
+        return previous;
     }
 
     default <T> @Nullable T removeData(Supplier<? extends AttachmentType<T>> type) {
@@ -54,6 +64,14 @@ public interface IAttachmentHolder {
 
     default <T> void syncData(Supplier<? extends AttachmentType<T>> type) {
         syncData(type.get());
+    }
+
+    default void lyra$markAttachmentDirty() {
+        if (this instanceof BlockEntity blockEntity) {
+            blockEntity.setChanged();
+        } else if (this instanceof ChunkAccess chunk) {
+            chunk.setUnsaved(true);
+        }
     }
 
     default boolean hasAttachments() {

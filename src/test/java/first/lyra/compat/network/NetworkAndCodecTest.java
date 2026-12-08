@@ -66,6 +66,13 @@ class NetworkAndCodecTest {
     }
 
     @Test
+    void defaultByteArrayRoundTripsItsFullBudget() {
+        byte[] data = new byte[1 << 20];
+        data[data.length - 1] = 42;
+        assertArrayEquals(data, roundTrip(ByteBufCodecs.BYTE_ARRAY, data));
+    }
+
+    @Test
     void byteBufCodecsRoundTripAndBounds() {
         assertRoundTrip(ByteBufCodecs.BOOL, true);
         assertRoundTrip(ByteBufCodecs.BYTE, (byte) -42);
@@ -178,6 +185,26 @@ class NetworkAndCodecTest {
         } finally {
             buf.release();
         }
+    }
+
+    @Test
+    void protocolFingerprintUsesDirectionIdAndVersionNotRegistrationOrder() {
+        var event = new RegisterPayloadHandlersEvent();
+        var first = event.registrar("v1");
+        var second = first.versioned("v2").executesOn(HandlerThread.NETWORK);
+        first.playToClient(CameraShakePayload.TYPE, CameraShakePayload.STREAM_CODEC, (p, ctx) -> {});
+        second.playToServer(SamplePayload.TYPE, SamplePayload.CODEC, (p, ctx) -> {});
+        String expected = LyraNetwork.protocolFingerprint();
+        LyraNetwork.clearRegistrationsForTest();
+        second.playToServer(SamplePayload.TYPE, SamplePayload.CODEC, (p, ctx) -> {});
+        first.playToClient(CameraShakePayload.TYPE, CameraShakePayload.STREAM_CODEC, (p, ctx) -> {});
+        assertEquals(expected, LyraNetwork.protocolFingerprint());
+        first.playToServer(SamplePayload.TYPE, SamplePayload.CODEC, (p, ctx) -> {});
+        assertNotEquals(expected, LyraNetwork.protocolFingerprint());
+        LyraNetwork.clearRegistrationsForTest();
+        second.playToClient(SamplePayload.TYPE, SamplePayload.CODEC, (p, ctx) -> {});
+        first.playToClient(CameraShakePayload.TYPE, CameraShakePayload.STREAM_CODEC, (p, ctx) -> {});
+        assertNotEquals(expected, LyraNetwork.protocolFingerprint());
     }
 
     @Test

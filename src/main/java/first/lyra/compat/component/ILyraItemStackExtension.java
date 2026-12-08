@@ -70,6 +70,10 @@ public interface ILyraItemStackExtension {
         lyra$getComponentStorage().applyMap(map);
     }
 
+    default @Nullable ItemComponentStorage lyra$getComponentStorageOrNull() {
+        return null;
+    }
+
     default ItemComponentStorage lyra$getComponentStorage() {
         throw new UnsupportedOperationException("Implemented via Mixin");
     }

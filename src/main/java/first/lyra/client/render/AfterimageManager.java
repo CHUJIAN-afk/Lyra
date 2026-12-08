@@ -31,6 +31,7 @@ import java.util.function.Consumer;
 public final class AfterimageManager {
 
     private static final List<Image> IMAGES = new ArrayList<>();
+    private static final List<BufferBuilder> CAPTURE_BUFFERS = new ArrayList<>();
     private static final Matrix4f INVERSE_POSE = new Matrix4f();
     private static final Matrix3f INVERSE_NORMAL = new Matrix3f();
     private static RenderContext<?> context;
@@ -57,29 +58,31 @@ public final class AfterimageManager {
             int lifetime = settings.lifetime;
             Vec3 position = current.visualNode.pos();
             WholeModelTransparency.render(poseStack, original, alpha, packedLight, source -> {
-                Capture capture = new Capture(source);
                 capturing = true;
-                draw.accept(capture);
-                capturing = false;
-                List<Mesh> meshes = new ArrayList<>(capture.builders.size());
-                Matrix4f toWorld = new Matrix4f().translation((float) (cameraPosition.x - position.x),
-                        (float) (cameraPosition.y - position.y), (float) (cameraPosition.z - position.z)).mul(INVERSE_POSE);
-                for (var entry : capture.builders.entrySet()) {
-                    BufferBuilder.RenderedBuffer rendered = entry.getValue().endOrDiscardIfEmpty();
-                    if (rendered != null) {
-                        if (!rendered.isEmpty()) {
-                            BufferBuilder.DrawState drawState = rendered.drawState();
-                            ByteBuffer vb = rendered.vertexBuffer();
-                            byte[] data = new byte[vb.remaining()];
-                            vb.get(data);
-                            transform(data, drawState.format(), drawState.vertexCount(), toWorld, INVERSE_NORMAL);
-                            meshes.add(new Mesh(entry.getKey(), drawState.format(), drawState.mode(), drawState.vertexCount(), drawState.indexCount(), data));
+                try (Capture capture = new Capture(source)) {
+                    draw.accept(capture);
+                    List<Mesh> meshes = new ArrayList<>(capture.builders.size());
+                    Matrix4f toWorld = new Matrix4f().translation((float) (cameraPosition.x - position.x),
+                            (float) (cameraPosition.y - position.y), (float) (cameraPosition.z - position.z)).mul(INVERSE_POSE);
+                    for (var entry : capture.builders.entrySet()) {
+                        BufferBuilder.RenderedBuffer rendered = entry.getValue().endOrDiscardIfEmpty();
+                        if (rendered != null) {
+                            if (!rendered.isEmpty()) {
+                                BufferBuilder.DrawState drawState = rendered.drawState();
+                                ByteBuffer vb = rendered.vertexBuffer();
+                                byte[] data = new byte[vb.remaining()];
+                                vb.get(data);
+                                transform(data, drawState.format(), drawState.vertexCount(), toWorld, INVERSE_NORMAL);
+                                meshes.add(new Mesh(entry.getKey(), drawState.format(), drawState.mode(), drawState.vertexCount(), drawState.indexCount(), data));
+                            }
+                            rendered.release();
                         }
-                        rendered.release();
                     }
-                }
-                if (!meshes.isEmpty()) {
-                    IMAGES.add(new Image(position, meshes, color, opacity, lifetime, time, packedLight));
+                    if (!meshes.isEmpty()) {
+                        IMAGES.add(new Image(position, meshes, color, opacity, lifetime, time, packedLight));
+                    }
+                } finally {
+                    capturing = false;
                 }
             });
         } else {
@@ -140,6 +143,7 @@ public final class AfterimageManager {
 
     public static void close() {
         IMAGES.clear();
+        CAPTURE_BUFFERS.clear();
         context = null;
         cameraPosition = null;
         recording = false;
@@ -152,7 +156,7 @@ public final class AfterimageManager {
     private record Image(Vec3 position, List<Mesh> meshes, int color, float alpha, int lifetime, double born, int packedLight) {
     }
 
-    private static class Capture implements MultiBufferSource {
+    static final class Capture implements MultiBufferSource, AutoCloseable {
         final MultiBufferSource original;
         final Map<RenderType, BufferBuilder> builders = new LinkedHashMap<>();
 
@@ -163,11 +167,35 @@ public final class AfterimageManager {
         @Override
         public @NotNull VertexConsumer getBuffer(@NotNull RenderType type) {
             BufferBuilder builder = builders.computeIfAbsent(type, key -> {
-                BufferBuilder created = new BufferBuilder(Math.max(16384, key.bufferSize()));
-                created.begin(key.mode(), key.format());
-                return created;
+                int slot = builders.size();
+                BufferBuilder buffer;
+                if (slot < CAPTURE_BUFFERS.size()) {
+                    buffer = CAPTURE_BUFFERS.get(slot);
+                } else {
+                    buffer = new ManagedBufferBuilder(Math.max(16384, key.bufferSize()));
+                    // Rare models with more layers still render; don't retain their overflow between captures.
+                    if (slot < 32) {
+                        CAPTURE_BUFFERS.add(buffer);
+                    }
+                }
+                buffer.begin(key.mode(), key.format());
+                return buffer;
             });
             return VertexMultiConsumer.create(original.getBuffer(type), builder);
+        }
+
+        @Override
+        public void close() {
+            for (BufferBuilder builder : builders.values()) {
+                if (builder.building()) {
+                    BufferBuilder.RenderedBuffer unfinished = builder.endOrDiscardIfEmpty();
+                    if (unfinished != null) {
+                        unfinished.release();
+                    }
+                }
+                builder.discard();
+                builder.unsetDefaultColor();
+            }
         }
     }
 }

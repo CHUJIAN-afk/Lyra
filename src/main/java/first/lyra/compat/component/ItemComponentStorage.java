@@ -1,6 +1,11 @@
 package first.lyra.compat.component;
 
 import com.mojang.serialization.Codec;
+import first.lyra.compat.network.RegistryFriendlyByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.DecoderException;
+import io.netty.handler.codec.EncoderException;
+import net.minecraft.core.RegistryAccess;
 import first.lyra.compat.registry.LyraCompatRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -21,6 +26,7 @@ public final class ItemComponentStorage {
 
     public static final String COMPONENTS_TAG = "lyra_components";
     public static final String REMOVED_TAG = "lyra_components_removed";
+    private static final int MAX_NETWORK_PATCH_BYTES = 1 << 20;
     private static final String VANILLA_UNBREAKABLE_TAG = "Unbreakable";
 
     private final Supplier<DataComponentMap> defaultsSupplier;
@@ -181,6 +187,90 @@ public final class ItemComponentStorage {
     public void applyMap(DataComponentMap map) {
         for (Map.Entry<DataComponentType<?>, Object> entry : map.entrySet()) {
             applySingleSet(entry.getKey(), entry.getValue());
+        }
+    }
+
+    public static boolean sameNetworkPatch(@Nullable ItemComponentStorage left, @Nullable ItemComponentStorage right) {
+        if (left == right) {
+            return true;
+        }
+        Map<DataComponentType<?>, Optional<?>> a = left == null ? Map.of() : left.transientPatch;
+        Map<DataComponentType<?>, Optional<?>> b = right == null ? Map.of() : right.transientPatch;
+        for (var entry : a.entrySet()) {
+            if (entry.getKey().streamCodec() != null && !entry.getValue().equals(b.get(entry.getKey()))) {
+                return false;
+            }
+        }
+        for (var type : b.keySet()) {
+            if (type.streamCodec() != null && !a.containsKey(type)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public @Nullable CompoundTag encodeNetworkPatch(@Nullable RegistryAccess access) {
+        CompoundTag result = null;
+        int budget = MAX_NETWORK_PATCH_BYTES;
+        for (var entry : transientPatch.entrySet()) {
+            DataComponentType<?> type = entry.getKey();
+            if (type.streamCodec() != null) {
+                ResourceLocation id = LyraCompatRegistries.DATA_COMPONENT_TYPES.getKey(type);
+                if (id == null) {
+                    throw new EncoderException("Unregistered network component: " + type);
+                }
+                if (result == null) {
+                    result = new CompoundTag();
+                }
+                if (entry.getValue().isEmpty()) {
+                    result.putBoolean(id.toString(), false);
+                } else {
+                    byte[] bytes = encodeNetworkValue(type, entry.getValue().get(), access, budget);
+                    result.putByteArray(id.toString(), bytes);
+                    budget -= bytes.length;
+                }
+            }
+        }
+        return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> byte[] encodeNetworkValue(DataComponentType<T> type, Object value, @Nullable RegistryAccess access, int budget) {
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(Math.min(64, budget), budget), access);
+        try {
+            type.streamCodec().encode(buffer, (T) value);
+            byte[] bytes = new byte[buffer.readableBytes()];
+            buffer.readBytes(bytes);
+            return bytes;
+        } finally {
+            buffer.release();
+        }
+    }
+
+    public void readNetworkPatch(CompoundTag patch, @Nullable RegistryAccess access) {
+        int budget = MAX_NETWORK_PATCH_BYTES;
+        for (String key : patch.getAllKeys()) {
+            DataComponentType<?> type = LyraCompatRegistries.DATA_COMPONENT_TYPES.get(ResourceLocation.tryParse(key));
+            if (type != null && type.isTransient() && type.streamCodec() != null) {
+                if (patch.contains(key, Tag.TAG_BYTE_ARRAY)) {
+                    byte[] bytes = patch.getByteArray(key);
+                    if (bytes.length > budget) {
+                        throw new DecoderException("Network component patch exceeds its byte budget");
+                    }
+                    budget -= bytes.length;
+                    RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes), access);
+                    try {
+                        transientPatch.put(type, Optional.of(type.streamCodec().decode(buffer)));
+                        if (buffer.isReadable()) {
+                            throw new DecoderException("Unread bytes in network component: " + key);
+                        }
+                    } finally {
+                        buffer.release();
+                    }
+                } else if (patch.contains(key, Tag.TAG_BYTE)) {
+                    transientPatch.put(type, Optional.empty());
+                }
+            }
         }
     }
 

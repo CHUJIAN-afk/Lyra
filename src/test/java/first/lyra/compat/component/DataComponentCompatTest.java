@@ -156,6 +156,30 @@ class DataComponentCompatTest {
     }
 
     @Test
+    void networkOnlyOverridesAndRemovalsCrossWireButNeverSave() {
+        DataComponentType<Integer> networkType = DataComponentType.<Integer>builder()
+                .networkSynchronized(ByteBufCodecs.VAR_INT).build();
+        LyraCompatRegistries.DATA_COMPONENT_TYPES.registerFallback(Lyra.rl("wire_only"), networkType);
+        DataComponentMap defaults = DataComponentMap.builder().set(networkType, 9).build();
+        AtomicReference<CompoundTag> disk = new AtomicReference<>();
+        ItemComponentStorage source = new ItemComponentStorage(() -> defaults, disk::get, disk::set);
+        ItemComponentStorage target = new ItemComponentStorage(() -> defaults, disk::get, disk::set);
+        source.set(transientType, "local-only");
+        assertNull(source.encodeNetworkPatch(null));
+        assertTrue(ItemComponentStorage.sameNetworkPatch(source, target));
+        source.set(networkType, 42);
+        assertFalse(ItemComponentStorage.sameNetworkPatch(source, target));
+        target.readNetworkPatch(source.encodeNetworkPatch(null), null);
+        assertEquals(42, target.get(networkType));
+        assertNull(target.get(transientType));
+        assertTrue(ItemComponentStorage.sameNetworkPatch(source, target));
+        source.remove(networkType);
+        target.readNetworkPatch(source.encodeNetworkPatch(null), null);
+        assertNull(target.get(networkType));
+        assertNull(disk.get());
+    }
+
+    @Test
     void transientComponentsDoNotTouchNbtAndCopyProperly() {
         AtomicReference<CompoundTag> tagRef = new AtomicReference<>(null);
         ItemComponentStorage source = new ItemComponentStorage(() -> DataComponentMap.EMPTY, tagRef::get, tagRef::set);

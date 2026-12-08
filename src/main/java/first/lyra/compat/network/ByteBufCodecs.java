@@ -42,7 +42,7 @@ public interface ByteBufCodecs {
     StreamCodec<ByteBuf, Long> VAR_LONG = StreamCodec.of(ByteBufCodecs::writeVarLong, ByteBufCodecs::readVarLong);
     StreamCodec<ByteBuf, Float> FLOAT = StreamCodec.of(ByteBuf::writeFloat, ByteBuf::readFloat);
     StreamCodec<ByteBuf, Double> DOUBLE = StreamCodec.of(ByteBuf::writeDouble, ByteBuf::readDouble);
-    StreamCodec<ByteBuf, byte[]> BYTE_ARRAY = byteArray(Integer.MAX_VALUE);
+    StreamCodec<ByteBuf, byte[]> BYTE_ARRAY = byteArray(1 << 20);
     StreamCodec<ByteBuf, String> STRING_UTF8 = stringUtf8(32767);
     StreamCodec<ByteBuf, UUID> UUID = StreamCodec.of(
             (buf, id) -> {
@@ -82,8 +82,8 @@ public interface ByteBufCodecs {
             @Override
             public byte[] decode(@NotNull ByteBuf buffer) {
                 int size = readVarInt(buffer);
-                if (size > maxSize) {
-                    throw new DecoderException("ByteArray with size " + size + " is bigger than allowed " + maxSize);
+                if (size < 0 || size > maxSize || size > buffer.readableBytes()) {
+                    throw new DecoderException("Invalid byte array length " + size);
                 }
                 byte[] bytes = new byte[size];
                 buffer.readBytes(bytes);

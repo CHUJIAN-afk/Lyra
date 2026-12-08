@@ -30,10 +30,16 @@ class DataAttachmentCompatTest {
 
     private static final class DummyHolder implements IAttachmentHolder {
         private final String name;
+        private int dirtyMarks;
         private final AttachmentStorage storage = new AttachmentStorage();
 
         private DummyHolder(String name) {
             this.name = name;
+        }
+
+        @Override
+        public void lyra$markAttachmentDirty() {
+            dirtyMarks++;
         }
 
         @Override
@@ -114,6 +120,22 @@ class DataAttachmentCompatTest {
     @AfterEach
     void tearDown() {
         LyraCompatRegistries.ATTACHMENT_TYPES.clearFallbackForTest();
+    }
+
+    @Test
+    void persistentMutationsMarkHolderButLoadingDoesNot() {
+        DummyHolder holder = new DummyHolder("owner");
+        holder.setData(holderBound, "session");
+        holder.setData(persistentScore, 27);
+        assertEquals(1, holder.dirtyMarks);
+        CompoundTag saved = holder.storage.serializeNBT(null);
+        DummyHolder restored = new DummyHolder("loaded");
+        restored.storage.deserializeNBT(saved, restored, null);
+        assertEquals(27, restored.getData(persistentScore));
+        assertEquals(0, restored.dirtyMarks);
+        restored.removeData(persistentScore);
+        restored.removeData(persistentScore);
+        assertEquals(1, restored.dirtyMarks);
     }
 
     @Test

@@ -3,12 +3,16 @@ package first.lyra.compat.attachment;
 import first.lyra.compat.network.LyraNetwork;
 import first.lyra.compat.network.RegistryFriendlyByteBuf;
 import first.lyra.compat.registry.LyraCompatRegistries;
+import first.lyra.mixin.compat.ChunkMapTrackingAccessor;
+import first.lyra.mixin.compat.TrackedEntityPlayersAccessor;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerPlayerConnection;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 
@@ -147,12 +151,23 @@ public final class AttachmentStorage {
 
     public <T> void syncSingle(IAttachmentHolder holder, AttachmentType<T> type) {
         AttachmentSyncHandler<T> handler = type.syncHandler();
-        if (handler != null && holder instanceof Entity entity && !entity.level().isClientSide()) {
+        if (handler != null && holder instanceof Entity entity && entity.level() instanceof ServerLevel level) {
             ResourceLocation id = LyraCompatRegistries.ATTACHMENT_TYPES.getKey(type);
             if (id != null && hasData(type)) {
                 T value = getData(holder, type);
                 byte[] bytes = encodeSync(handler, value, false, entity.level().registryAccess());
-                LyraNetwork.sendEntityAttachmentToTrackingAndSelf(entity, id, false, bytes);
+                Object tracked = ((ChunkMapTrackingAccessor) level.getChunkSource().chunkMap).lyra$getTrackedEntities().get(entity.getId());
+                if (tracked instanceof TrackedEntityPlayersAccessor tracker) {
+                    for (ServerPlayerConnection connection : tracker.lyra$getTrackingPlayers()) {
+                        ServerPlayer recipient = connection.getPlayer();
+                        if (recipient != entity && handler.sendToPlayer(holder, recipient)) {
+                            LyraNetwork.sendEntityAttachmentToPlayer(recipient, entity.getId(), id, false, bytes);
+                        }
+                    }
+                }
+                if (entity instanceof ServerPlayer self && handler.sendToPlayer(holder, self)) {
+                    LyraNetwork.sendEntityAttachmentToPlayer(self, entity.getId(), id, false, bytes);
+                }
             }
         }
     }

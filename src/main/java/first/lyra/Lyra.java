@@ -50,8 +50,8 @@ public class Lyra {
 
     private void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
-            LyraNetwork.initChannel();
             ModLoader.get().postEvent(new RegisterPayloadHandlersEvent());
+            LyraNetwork.initChannel();
         });
     }
 

@@ -28,7 +28,7 @@ import java.util.function.Supplier;
 /** 封装 Forge 1.20.1 SimpleChannel，提供 CustomPacketPayload 与附件同步传输。 */
 public final class LyraNetwork {
 
-    private static final String PROTOCOL_VERSION = "1";
+    private static final String PROTOCOL_VERSION = "2";
     private static SimpleChannel channel;
     private static final Map<ResourceLocation, RegisteredPayload<?>> CLIENTBOUND = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, RegisteredPayload<?>> SERVERBOUND = new ConcurrentHashMap<>();
@@ -38,15 +38,31 @@ public final class LyraNetwork {
 
     public static synchronized void initChannel() {
         if (channel == null) {
+            String version = protocolFingerprint();
             channel = NetworkRegistry.newSimpleChannel(
                     Lyra.rl("main"),
-                    () -> PROTOCOL_VERSION,
-                    PROTOCOL_VERSION::equals,
-                    PROTOCOL_VERSION::equals
+                    () -> version,
+                    version::equals,
+                    version::equals
             );
             channel.registerMessage(0, PayloadEnvelope.class, PayloadEnvelope::encode, PayloadEnvelope::decode, PayloadEnvelope::handle);
             channel.registerMessage(1, AttachmentSyncMessage.class, AttachmentSyncMessage::encode, AttachmentSyncMessage::decode, AttachmentSyncMessage::handle);
         }
+    }
+
+    static String protocolFingerprint() {
+        var hash = com.google.common.hash.Hashing.sha256().newHasher();
+        hash.putUnencodedChars(PROTOCOL_VERSION);
+        for (var registrations : java.util.List.of(CLIENTBOUND, SERVERBOUND)) {
+            hash.putInt(registrations.size());
+            for (var entry : new java.util.TreeMap<>(registrations).entrySet()) {
+                String id = entry.getKey().toString();
+                String version = entry.getValue().version();
+                hash.putInt(id.length()).putUnencodedChars(id);
+                hash.putInt(version.length()).putUnencodedChars(version);
+            }
+        }
+        return PROTOCOL_VERSION + ":" + hash.hash();
     }
 
     public static <T extends CustomPacketPayload> void registerClientbound(
@@ -54,7 +70,17 @@ public final class LyraNetwork {
             StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
             IPayloadHandler<T> handler,
             HandlerThread thread) {
-        CLIENTBOUND.put(type.id(), new RegisteredPayload<>(type, codec, handler, thread));
+        registerClientbound(type, codec, handler, thread, "1");
+    }
+
+    static <T extends CustomPacketPayload> void registerClientbound(
+            CustomPacketPayload.Type<T> type,
+            StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+            IPayloadHandler<T> handler,
+            HandlerThread thread,
+            String version) {
+        requireOpenRegistration();
+        CLIENTBOUND.put(type.id(), new RegisteredPayload<>(type, codec, handler, thread, version));
     }
 
     public static <T extends CustomPacketPayload> void registerServerbound(
@@ -62,7 +88,17 @@ public final class LyraNetwork {
             StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
             IPayloadHandler<T> handler,
             HandlerThread thread) {
-        SERVERBOUND.put(type.id(), new RegisteredPayload<>(type, codec, handler, thread));
+        registerServerbound(type, codec, handler, thread, "1");
+    }
+
+    static <T extends CustomPacketPayload> void registerServerbound(
+            CustomPacketPayload.Type<T> type,
+            StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+            IPayloadHandler<T> handler,
+            HandlerThread thread,
+            String version) {
+        requireOpenRegistration();
+        SERVERBOUND.put(type.id(), new RegisteredPayload<>(type, codec, handler, thread, version));
     }
 
     public static <T extends CustomPacketPayload> void registerBidirectional(
@@ -70,9 +106,25 @@ public final class LyraNetwork {
             StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
             IPayloadHandler<T> handler,
             HandlerThread thread) {
-        RegisteredPayload<T> entry = new RegisteredPayload<>(type, codec, handler, thread);
+        registerBidirectional(type, codec, handler, thread, "1");
+    }
+
+    static <T extends CustomPacketPayload> void registerBidirectional(
+            CustomPacketPayload.Type<T> type,
+            StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
+            IPayloadHandler<T> handler,
+            HandlerThread thread,
+            String version) {
+        requireOpenRegistration();
+        RegisteredPayload<T> entry = new RegisteredPayload<>(type, codec, handler, thread, version);
         CLIENTBOUND.put(type.id(), entry);
         SERVERBOUND.put(type.id(), entry);
+    }
+
+    private static void requireOpenRegistration() {
+        if (channel != null) {
+            throw new IllegalStateException("Register payloads during RegisterPayloadHandlersEvent");
+        }
     }
 
     public static void clearRegistrationsForTest() {
@@ -174,6 +226,14 @@ public final class LyraNetwork {
         channel.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity), new AttachmentSyncMessage(entity.getId(), attachmentId, initialSync, data));
     }
 
+    public static @Nullable RegistryAccess itemRegistryAccess(FriendlyByteBuf buffer) {
+        if (buffer instanceof RegistryFriendlyByteBuf withRegistries && withRegistries.registryAccess() != null) {
+            return withRegistries.registryAccess();
+        }
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        return server != null ? server.registryAccess() : resolveRegistryAccess(false);
+    }
+
     private static @Nullable RegistryAccess resolveRegistryAccess(boolean server) {
         if (server) {
             MinecraftServer current = ServerLifecycleHooks.getCurrentServer();
@@ -186,7 +246,8 @@ public final class LyraNetwork {
             CustomPacketPayload.Type<T> type,
             StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
             IPayloadHandler<T> handler,
-            HandlerThread thread) {
+            HandlerThread thread,
+            String version) {
 
         void dispatch(byte[] data, NetworkEvent.Context ctx, @Nullable RegistryAccess access) {
             RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), access);

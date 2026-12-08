@@ -4,24 +4,33 @@ package first.lyra.compat.network;
 public class PayloadRegistrar {
 
     private final HandlerThread thread;
+    private final String version;
 
     public PayloadRegistrar(HandlerThread thread) {
+        this(thread, "1");
+    }
+
+    private PayloadRegistrar(HandlerThread thread, String version) {
+        if (version == null || version.isBlank()) {
+            throw new IllegalArgumentException("Missing payload version");
+        }
         this.thread = thread;
+        this.version = version;
     }
 
     public PayloadRegistrar versioned(String version) {
-        return this;
+        return new PayloadRegistrar(thread, version);
     }
 
     public PayloadRegistrar executesOn(HandlerThread thread) {
-        return new PayloadRegistrar(thread);
+        return new PayloadRegistrar(thread, version);
     }
 
     public <T extends CustomPacketPayload> PayloadRegistrar playToClient(
             CustomPacketPayload.Type<T> type,
             StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
             IPayloadHandler<T> handler) {
-        LyraNetwork.registerClientbound(type, codec, handler, thread);
+        LyraNetwork.registerClientbound(type, codec, handler, thread, version);
         return this;
     }
 
@@ -29,7 +38,7 @@ public class PayloadRegistrar {
             CustomPacketPayload.Type<T> type,
             StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
             IPayloadHandler<T> handler) {
-        LyraNetwork.registerServerbound(type, codec, handler, thread);
+        LyraNetwork.registerServerbound(type, codec, handler, thread, version);
         return this;
     }
 
@@ -37,7 +46,7 @@ public class PayloadRegistrar {
             CustomPacketPayload.Type<T> type,
             StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
             IPayloadHandler<T> handler) {
-        LyraNetwork.registerBidirectional(type, codec, handler, thread);
+        LyraNetwork.registerBidirectional(type, codec, handler, thread, version);
         return this;
     }
 }

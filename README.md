@@ -1,6 +1,6 @@
-# Lyra 1.21.1.39 / NeoForge
+# Lyra 1.20.1.39 / Forge
 
-Lyra 自带动态光照和特效合成管线，不再需要 Photon、LDLib2 或 KilaGraph。Registrate 继续以 jarjar 内置。GeckoLib 仅为可选联动，使用 Geo 虚拟实体渲染器的子模组需要自行声明 GeckoLib 4.9.3 前置。
+Lyra 自带动态光照和特效合成管线，不再需要 Photon、LDLib2 或 KilaGraph。Registrate 继续以 jarjar 内置。GeckoLib 仅为可选联动，使用 Geo 虚拟实体渲染器的子模组需要自行声明 GeckoLib 4.8.4 前置。
 
 ## 动态光照
 
@@ -33,7 +33,7 @@ LyraAPI.light().spot(20f, 35f).at(pos.x, pos.y, pos.z)
 
 Lyra 的常规依赖保持 GeckoLib 可选。安装 GeckoLib 后，条件 Mixin 为 `AttachmentEntity` 注入 `GeoAnimatable`、实例动画缓存与 tick 实现。
 
-使用 Geo 虚拟实体渲染器的子模组可以设置 Gradle 变体属性 `first.lyra.gecko-api`。Gradle 编译时会使用已注入接口的 Lyra API，运行时仍使用普通 Lyra 模组 JAR。子模组自行添加 GeckoLib 依赖，并在 `neoforge.mods.toml` 中声明 GeckoLib 为必需前置。
+使用 Geo 虚拟实体渲染器的子模组可以设置 Gradle 变体属性 `first.lyra.gecko-api`。Gradle 编译时会使用已注入接口的 Lyra API，运行时仍使用普通 Lyra 模组 JAR。子模组自行添加 GeckoLib 依赖，并在 `META-INF/mods.toml` 中声明 GeckoLib 为必需前置。
 
 ```groovy
 configurations.configureEach {
@@ -43,7 +43,7 @@ configurations.configureEach {
 }
 
 dependencies {
-    implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+    modImplementation "software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}"
     implementation "first:Lyra:${lyra_version}"
 }
 ```
@@ -151,8 +151,12 @@ LyraAPI.shakeCamera(level, position, 24f, 0.6f);
 ## 构建
 
 ```powershell
-$env:JAVA_HOME = 'C:\Users\l1518\.jdks\jbr-21.0.11'
+# JAVA_HOME 应指向本机的 JDK 17。
 .\gradlew.bat compileJava processResources
 ```
 
 构建产物位于 `build/libs`，可通过 `publishToMavenLocal` 供本地子模组使用。
+
+Forge 版通过必需的 Lyra 网络通道核对载荷 ID、方向及声明版本。更新此协议后，客户端和服务端需同步更新 Lyra，并保持已注册的网络载荷兼容；不注册载荷的客户端附属不参与此核对。
+
+`ByteBufCodecs.BYTE_ARRAY` 默认最多传输 1 MiB（1,048,576 字节）；这比 1.21.1 的默认限制更严格。需要传输更大数据的附属可在两端使用 `ByteBufCodecs.byteArray(maxSize)` 声明实际所需的有限上限；解码时仍先检查剩余字节数，外层包的大小限制也仍然有效。

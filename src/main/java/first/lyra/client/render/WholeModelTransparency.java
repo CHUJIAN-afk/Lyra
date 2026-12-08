@@ -486,7 +486,7 @@ public final class WholeModelTransparency {
 
         Material(RenderType type) {
             this.type = type;
-            this.builder = new BufferBuilder(Math.max(16384, type.bufferSize()));
+            this.builder = new ManagedBufferBuilder(Math.max(16384, type.bufferSize()));
         }
 
         void upload() {

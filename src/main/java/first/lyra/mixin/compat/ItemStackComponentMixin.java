@@ -38,6 +38,24 @@ public abstract class ItemStackComponentMixin implements ILyraItemStackExtension
     private @Nullable ItemComponentStorage lyra$components;
 
     @Override
+    public @Nullable ItemComponentStorage lyra$getComponentStorageOrNull() {
+        return lyra$components;
+    }
+
+    @Inject(method = "isSameItemSameTags", at = @At("RETURN"), cancellable = true)
+    private static void lyra$compareNetworkComponents(ItemStack left, ItemStack right, CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValue() && !ItemComponentStorage.sameNetworkPatch(left.lyra$getComponentStorageOrNull(), right.lyra$getComponentStorageOrNull())) {
+            cir.setReturnValue(false);
+        }
+    }
+
+    public boolean areShareTagsEqual(ItemStack other) {
+        ItemStack self = (ItemStack) (Object) this;
+        return java.util.Objects.equals(self.getShareTag(), other.getShareTag())
+                && ItemComponentStorage.sameNetworkPatch(lyra$components, other.lyra$getComponentStorageOrNull());
+    }
+
+    @Override
     public ItemComponentStorage lyra$getComponentStorage() {
         if (lyra$components == null) {
             lyra$components = new ItemComponentStorage(
