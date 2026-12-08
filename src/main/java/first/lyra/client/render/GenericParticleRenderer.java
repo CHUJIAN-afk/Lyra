@@ -78,7 +78,7 @@ public final class GenericParticleRenderer {
             RenderState state = new RenderState();
             Minecraft minecraft = Minecraft.getInstance();
             Vec3 camera = event.getCamera().getPosition();
-            Quaternionf rotation = event.getCamera().rotation();
+            Quaternionf rotation = new Quaternionf(event.getCamera().rotation()).rotateY(Mth.PI);
             float partialTick = event.getPartialTick();
             RenderSystem.enableDepthTest();
             RenderSystem.depthMask(true);

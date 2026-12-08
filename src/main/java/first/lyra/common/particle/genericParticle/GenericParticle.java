@@ -72,7 +72,7 @@ public class GenericParticle extends TextureSheetParticle {
         float y = (float) (Mth.lerp(partialTick, this.yo, this.y) - cameraPos.y);
         float z = (float) (Mth.lerp(partialTick, this.zo, this.z) - cameraPos.z);
 
-        Quaternionf quaternion = new Quaternionf(camera.rotation());
+        Quaternionf quaternion = new Quaternionf(camera.rotation()).rotateY(Mth.PI);
         if (this.roll != 0.0F) {
             quaternion.rotateZ(Mth.lerp(partialTick, this.oRoll, this.roll));
         }
