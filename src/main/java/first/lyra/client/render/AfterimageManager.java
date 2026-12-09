@@ -19,7 +19,6 @@ import org.joml.Vector3f;
 import org.lwjgl.system.MemoryUtil;
 
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +27,7 @@ import java.util.function.Consumer;
 public final class AfterimageManager {
 
     private static final List<Image> IMAGES = new ArrayList<>();
-    private static final Map<RenderType, ByteBufferBuilder> MEMORY = new IdentityHashMap<>();
+    private static final List<ByteBufferBuilder> CAPTURE_BUFFERS = new ArrayList<>();
     private static final Matrix4f INVERSE_POSE = new Matrix4f();
     private static final Matrix3f INVERSE_NORMAL = new Matrix3f();
     private static RenderContext<?> context;
@@ -55,26 +54,31 @@ public final class AfterimageManager {
             int lifetime = settings.lifetime;
             Vec3 position = current.visualNode.pos();
             WholeModelTransparency.render(poseStack, original, alpha, packedLight, source -> {
-                Capture capture = new Capture(source);
                 capturing = true;
-                draw.accept(capture);
-                capturing = false;
-                List<Mesh> meshes = new ArrayList<>(capture.builders.size());
-                // 网格以世界锚点为原点保存，移除写入时的摄像机变换。
-                Matrix4f toWorld = new Matrix4f().translation((float) (cameraPosition.x - position.x),
-                        (float) (cameraPosition.y - position.y), (float) (cameraPosition.z - position.z)).mul(INVERSE_POSE);
-                for (var entry : capture.builders.entrySet()) {
-                    MeshData mesh = entry.getValue().build();
-                    if (mesh != null) {
-                        transform(mesh, toWorld, INVERSE_NORMAL);
-                        byte[] data = new byte[mesh.vertexBuffer().remaining()];
-                        mesh.vertexBuffer().get(data);
-                        meshes.add(new Mesh(entry.getKey(), mesh.drawState(), data));
-                        mesh.close();
+                try (Capture capture = new Capture(source)) {
+                    draw.accept(capture);
+                    List<Mesh> meshes = new ArrayList<>(capture.builders.size());
+                    // 网格以世界锚点为原点保存，移除写入时的摄像机变换。
+                    Matrix4f toWorld = new Matrix4f().translation((float) (cameraPosition.x - position.x),
+                            (float) (cameraPosition.y - position.y), (float) (cameraPosition.z - position.z)).mul(INVERSE_POSE);
+                    var iterator = capture.builders.entrySet().iterator();
+                    while (iterator.hasNext()) {
+                        var entry = iterator.next();
+                        iterator.remove();
+                        MeshData mesh = entry.getValue().build();
+                        if (mesh != null) {
+                            transform(mesh, toWorld, INVERSE_NORMAL);
+                            byte[] data = new byte[mesh.vertexBuffer().remaining()];
+                            mesh.vertexBuffer().get(data);
+                            meshes.add(new Mesh(entry.getKey(), mesh.drawState(), data));
+                            mesh.close();
+                        }
                     }
-                }
-                if (!meshes.isEmpty()) {
-                    IMAGES.add(new Image(position, meshes, color, opacity, lifetime, time, packedLight));
+                    if (!meshes.isEmpty()) {
+                        IMAGES.add(new Image(position, meshes, color, opacity, lifetime, time, packedLight));
+                    }
+                } finally {
+                    capturing = false;
                 }
             });
         } else {
@@ -136,8 +140,10 @@ public final class AfterimageManager {
 
     public static void close() {
         IMAGES.clear();
-        MEMORY.values().forEach(ByteBufferBuilder::close);
-        MEMORY.clear();
+        for (ByteBufferBuilder buffer : CAPTURE_BUFFERS) {
+            buffer.close();
+        }
+        CAPTURE_BUFFERS.clear();
         context = null;
         cameraPosition = null;
         recording = false;
@@ -150,9 +156,10 @@ public final class AfterimageManager {
     private record Image(Vec3 position, List<Mesh> meshes, int color, float alpha, int lifetime, double born, int packedLight) {
     }
 
-    private static class Capture implements MultiBufferSource {
+    static final class Capture implements MultiBufferSource, AutoCloseable {
         final MultiBufferSource original;
         final Map<RenderType, BufferBuilder> builders = new LinkedHashMap<>();
+        final List<ByteBufferBuilder> overflow = new ArrayList<>();
 
         Capture(MultiBufferSource original) {
             this.original = original;
@@ -160,9 +167,37 @@ public final class AfterimageManager {
 
         @Override
         public @NotNull VertexConsumer getBuffer(@NotNull RenderType type) {
-            BufferBuilder builder = builders.computeIfAbsent(type, key -> new BufferBuilder(
-                    MEMORY.computeIfAbsent(key, ignored -> new ByteBufferBuilder(Math.max(16384, key.bufferSize()))), key.mode(), key.format()));
+            BufferBuilder builder = builders.computeIfAbsent(type, key -> {
+                int slot = builders.size();
+                ByteBufferBuilder memory;
+                if (slot < CAPTURE_BUFFERS.size()) {
+                    memory = CAPTURE_BUFFERS.get(slot);
+                } else {
+                    memory = new ByteBufferBuilder(Math.max(16384, key.bufferSize()));
+                    if (slot < 32) {
+                        CAPTURE_BUFFERS.add(memory);
+                    } else {
+                        overflow.add(memory);
+                    }
+                }
+                return new BufferBuilder(memory, key.mode(), key.format());
+            });
             return VertexMultiConsumer.create(original.getBuffer(type), builder);
+        }
+
+        @Override
+        public void close() {
+            if (!builders.isEmpty()) {
+                for (ByteBufferBuilder buffer : CAPTURE_BUFFERS) {
+                    buffer.close();
+                }
+                CAPTURE_BUFFERS.clear();
+                builders.clear();
+            }
+            for (ByteBufferBuilder buffer : overflow) {
+                buffer.close();
+            }
+            overflow.clear();
         }
     }
 }
