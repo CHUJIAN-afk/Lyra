@@ -31,7 +31,7 @@ import java.util.function.Consumer;
 public final class AfterimageManager {
 
     private static final List<Image> IMAGES = new ArrayList<>();
-    private static final List<BufferBuilder> CAPTURE_BUFFERS = new ArrayList<>();
+    private static final List<ManagedBufferBuilder> CAPTURE_BUFFERS = new ArrayList<>();
     private static final Matrix4f INVERSE_POSE = new Matrix4f();
     private static final Matrix3f INVERSE_NORMAL = new Matrix3f();
     private static RenderContext<?> context;
@@ -143,6 +143,9 @@ public final class AfterimageManager {
 
     public static void close() {
         IMAGES.clear();
+        for (ManagedBufferBuilder buffer : CAPTURE_BUFFERS) {
+            buffer.close();
+        }
         CAPTURE_BUFFERS.clear();
         context = null;
         cameraPosition = null;
@@ -158,7 +161,8 @@ public final class AfterimageManager {
 
     static final class Capture implements MultiBufferSource, AutoCloseable {
         final MultiBufferSource original;
-        final Map<RenderType, BufferBuilder> builders = new LinkedHashMap<>();
+        final Map<RenderType, ManagedBufferBuilder> builders = new LinkedHashMap<>();
+        final List<ManagedBufferBuilder> overflow = new ArrayList<>();
 
         Capture(MultiBufferSource original) {
             this.original = original;
@@ -166,9 +170,9 @@ public final class AfterimageManager {
 
         @Override
         public @NotNull VertexConsumer getBuffer(@NotNull RenderType type) {
-            BufferBuilder builder = builders.computeIfAbsent(type, key -> {
+            ManagedBufferBuilder builder = builders.computeIfAbsent(type, key -> {
                 int slot = builders.size();
-                BufferBuilder buffer;
+                ManagedBufferBuilder buffer;
                 if (slot < CAPTURE_BUFFERS.size()) {
                     buffer = CAPTURE_BUFFERS.get(slot);
                 } else {
@@ -176,6 +180,8 @@ public final class AfterimageManager {
                     // Rare models with more layers still render; don't retain their overflow between captures.
                     if (slot < 32) {
                         CAPTURE_BUFFERS.add(buffer);
+                    } else {
+                        overflow.add(buffer);
                     }
                 }
                 buffer.begin(key.mode(), key.format());
@@ -186,7 +192,7 @@ public final class AfterimageManager {
 
         @Override
         public void close() {
-            for (BufferBuilder builder : builders.values()) {
+            for (ManagedBufferBuilder builder : builders.values()) {
                 if (builder.building()) {
                     BufferBuilder.RenderedBuffer unfinished = builder.endOrDiscardIfEmpty();
                     if (unfinished != null) {
@@ -196,6 +202,10 @@ public final class AfterimageManager {
                 builder.discard();
                 builder.unsetDefaultColor();
             }
+            for (ManagedBufferBuilder builder : overflow) {
+                builder.close();
+            }
+            overflow.clear();
         }
     }
 }

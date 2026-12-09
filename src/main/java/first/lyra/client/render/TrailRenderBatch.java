@@ -18,7 +18,7 @@ import org.joml.Matrix4f;
 @OnlyIn(Dist.CLIENT)
 public final class TrailRenderBatch {
 
-    private static BufferBuilder vertices;
+    private static ManagedBufferBuilder vertices;
     private static boolean building;
     private static boolean hasEmissive;
     private static ShaderInstance emissiveShader;
@@ -115,7 +115,10 @@ public final class TrailRenderBatch {
     }
 
     public static void close() {
-        vertices = null;
+        if (vertices != null) {
+            vertices.close();
+            vertices = null;
+        }
         building = false;
     }
 

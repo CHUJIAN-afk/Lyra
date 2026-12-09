@@ -22,12 +22,12 @@
     "gecko.AttachmentEntityMixin"
   ],
   "client": [
+    "BufferBuilderAccessor",
     "ClientHooksMixin",
     "ClientTextTooltipAccessor",
     "ItemStackMixin",
     "LevelRendererMixin",
     "LightTextureAccessor",
-    "ManagedBufferBuilderMixin",
     "ParticleEngineMixin",
     "ParticleSpriteSetAccessor",
     "RenderTypeAccessor",

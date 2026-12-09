@@ -474,7 +474,7 @@ public final class WholeModelTransparency {
 
     private static class Material {
         final RenderType type;
-        final BufferBuilder builder;
+        final ManagedBufferBuilder builder;
         final List<Batch> batches = new ArrayList<>();
         final int order = MATERIALS.size();
         boolean building;
@@ -563,6 +563,7 @@ public final class WholeModelTransparency {
                 vbo = 0;
                 ibo = 0;
             }
+            builder.close();
         }
     }
 
