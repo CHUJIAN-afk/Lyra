@@ -33,7 +33,7 @@ LyraAPI.light().spot(20f, 35f).at(pos.x, pos.y, pos.z)
 
 ## GeckoLib 可选接入
 
-Lyra 的常规依赖保持 GeckoLib 可选。安装 GeckoLib 后，条件 Mixin 为 `AttachmentEntity` 注入 `GeoAnimatable`及实例动画缓存。
+Lyra 的常规依赖保持 GeckoLib 可选。安装 GeckoLib 后，条件 Mixin 为 `AttachmentEntity` 注入 `GeoAnimatable` 及实例动画缓存。
 
 使用 Geo 虚拟实体渲染器的子模组可以设置 Gradle 变体属性 `first.lyra.gecko-api`。Gradle 编译时会使用已注入接口的 Lyra API，运行时仍使用普通 Lyra 模组 JAR。子模组自行添加 GeckoLib 依赖，并在 `neoforge.mods.toml` 中声明 GeckoLib 为必需前置。
 
@@ -62,7 +62,7 @@ Geo 渲染器继续继承 `AbstractAttachmentEntityGeoRenderer<T>`。子实体�
 
 不透明模型继续使用原版缓冲。切换世界或重载资源时释放中间纹理。
 
-模型在世界透明层和 Lyra 世界照明后合成，使用硬件深度测试接受遮挡，不写世界深度。颜色、深度、Lyra 光源数据使用批量合成路径；没有光源时跳过光照计算。完全不透明的模型保留普通路径，完全透明的模型跳过。
+模型在世界透明层和 Lyra 世界照明后合成，使用硬件深度测试接受遮挡，不写世界深度。合成时使用模型颜色、深度与 Lyra 光源数据；没有光源时跳过光照计算。完全不透明的模型保留普通路径，完全透明的模型跳过。
 
 Geo、JSON 与虚拟实体渲染器已接入；自定义模型可使用相同作用域：
 
@@ -154,9 +154,10 @@ LyraAPI.shakeCamera(level, position, 24f, 0.6f);
 
 ## 构建
 
+将 `JAVA_HOME` 指向本机的 JDK 25 后执行：
+
 ```powershell
-$env:JAVA_HOME = 'C:\Users\l1518\.jdks\jbr-21.0.11'
-.\gradlew.bat compileJava processResources
+.\gradlew.bat build
 ```
 
 构建产物位于 `build/libs`，可通过 `publishToMavenLocal` 供本地子模组使用。
