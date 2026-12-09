@@ -61,7 +61,8 @@ final class ShadowBufferSource implements MultiBufferSource {
 
     @Override
     public @NotNull VertexConsumer getBuffer(@NotNull RenderType type) {
-        if (type == LyraRenderTypes.getTrail() || (type.format() != DefaultVertexFormat.ENTITY && type.format() != DefaultVertexFormat.BLOCK)) {
+        int blockAttributes = DefaultVertexFormat.BLOCK.getElementsMask();
+        if (type == LyraRenderTypes.getTrail() || (type.format().getElementsMask() & blockAttributes) != blockAttributes) {
             return DISCARD;
         }
         RenderType shadowType = type == Sheets.translucentItemSheet() ? RenderTypes.entityTranslucent(TextureAtlas.LOCATION_ITEMS) : type;

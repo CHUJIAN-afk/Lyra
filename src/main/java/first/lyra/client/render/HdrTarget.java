@@ -1,7 +1,9 @@
 package first.lyra.client.render;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
+import com.mojang.blaze3d.GraphicsWorkarounds;
+import com.mojang.blaze3d.opengl.DirectStateAccess;
+import org.lwjgl.opengl.GL;
+import java.util.HashSet;
 import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
@@ -11,8 +13,7 @@ import java.nio.ByteBuffer;
 import static org.lwjgl.opengl.GL33.*;
 
 public class HdrTarget extends TextureTarget {
-    private static final Map<RenderTarget, Integer> framebuffers = new IdentityHashMap<>();
-
+    private static DirectStateAccess access;
     public HdrTarget(int width, int height, boolean depth) {
         super("Lyra HDR", width, height, depth);
     }
@@ -40,30 +41,14 @@ public class HdrTarget extends TextureTarget {
     }
 
     public static void bind(RenderTarget target, boolean viewport) {
-        int fbo = framebuffers.computeIfAbsent(target, key -> glGenFramebuffers());
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color(target), 0);
-        if (target.useDepth) {
-            glFramebufferTexture2D(GL_FRAMEBUFFER, target.useStencil ? GL_DEPTH_STENCIL_ATTACHMENT : GL_DEPTH_ATTACHMENT,
-                    GL_TEXTURE_2D, depth(target), 0);
+        var color = (GlTexture) target.getColorTexture();
+        if (access == null) {
+            access = DirectStateAccess.create(GL.getCapabilities(), new HashSet<>(), GraphicsWorkarounds.get(RenderSystem.getDevice()));
         }
+        glBindFramebuffer(GL_FRAMEBUFFER, color.getFbo(access, target.getDepthTexture()));
         if (viewport) {
             glViewport(0, 0, target.width, target.height);
         }
-    }
-
-    @Override
-    public void destroyBuffers() {
-        Integer framebuffer = framebuffers.remove(this);
-        if (framebuffer != null) {
-            glDeleteFramebuffers(framebuffer);
-        }
-        super.destroyBuffers();
-    }
-
-    static void releaseBindings() {
-        framebuffers.values().forEach(org.lwjgl.opengl.GL30::glDeleteFramebuffers);
-        framebuffers.clear();
     }
 
     public int getColorTextureId() {

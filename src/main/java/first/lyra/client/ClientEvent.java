@@ -75,6 +75,7 @@ public class ClientEvent {
             programs.forEach(EffectShader::close);
             programs.clear();
             GenericParticleRenderer.setShader(shader(resources, "generic_particle", "generic_particle"));
+            TrailRenderBatch.setShader(shader(resources, "trail_mixed", "trail_mixed"));
             WholeModelTransparency.setShader(shader(resources, "model_transparency", "model_transparency"));
             LyraLights.setShader(shader(resources, "dynamic_light", "dynamic_light"));
             LyraLights.setIrradianceShader(shader(resources, "dynamic_light", "dynamic_light_irradiance"));
@@ -91,15 +92,13 @@ public class ClientEvent {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void beginFrame(RenderLevelStageEvent.AfterSky event) {
-        if (!IrisCompat.isShadowPass()) {
-            LyraLights.beginFrame();
-        }
+    public static void beginFrame(RenderFrameEvent.Pre event) {
+        LyraLights.beginFrame();
     }
 
     @SubscribeEvent
     public static void renderParticles(RenderLevelStageEvent.AfterTranslucentParticles event) {
-        if (!IrisCompat.isShadowPass()) {
+        if (!IrisCompat.isShadowPass() && !IrisCompat.isUsingShaderPack()) {
             GenericParticleRenderer.render(event);
             var particles = event.getLevelRenderer().getParticlesTarget();
             if (particles != null) {
@@ -113,7 +112,12 @@ public class ClientEvent {
         if (!IrisCompat.isShadowPass()) {
             LyraLights.render(Minecraft.getInstance().gameRenderer.getMainCamera(), new org.joml.Matrix4f(event.getModelViewMatrix()), event.getLevelRenderState().cameraRenderState.projectionMatrix);
             WholeModelTransparency.prepareLighting();
-            TrailRenderBatch.draw();
+            if (IrisCompat.isUsingShaderPack()) {
+                GenericParticleRenderer.render(event);
+                TrailRenderBatch.drawAfterShaders(event.getLevelRenderState().cameraRenderState);
+            } else {
+                TrailRenderBatch.draw();
+            }
             WholeModelTransparency.finishFrame();
         }
     }

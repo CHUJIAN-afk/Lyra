@@ -159,10 +159,11 @@ public final class WholeModelTransparency {
                                 target.getDepthTexture(), 1, rect.x, rect.y, rect.width, rect.height);
                         RenderSystem.enableScissorForRenderTypeDraws(rect.x, rect.y, rect.width, rect.height);
                         for (Batch batch : model.batches) {
+                            MeshData mesh = batch.forDraw();
                             if (batch.material.type.sortOnUpload()) {
-                                batch.mesh.sortQuads(batch.material.memory, RenderSystem.getProjectionType().vertexSorting());
+                                mesh.sortQuads(batch.material.memory, RenderSystem.getProjectionType().vertexSorting());
                             }
-                            batch.material.type.draw(batch.mesh);
+                            batch.material.type.draw(mesh);
                         }
                         RenderSystem.outputColorTextureOverride = previousColor;
                         RenderSystem.outputDepthTextureOverride = previousDepth;
@@ -292,6 +293,37 @@ public final class WholeModelTransparency {
     }
 
     private record Batch(Material material, MeshData mesh) {
+        // Iris may append world-only vertex attributes at capture but request the vanilla layout at draw time.
+        MeshData forDraw() {
+            var state = mesh.drawState();
+            VertexFormat captured = state.format();
+            VertexFormat wanted = material.type.format();
+            if (captured.equals(wanted)) {
+                return mesh;
+            }
+            int count = state.vertexCount();
+            int fromStride = captured.getVertexSize();
+            int toStride = wanted.getVertexSize();
+            long to = material.memory.reserve(count * toStride);
+            long from = MemoryUtil.memAddress(mesh.vertexBuffer());
+            MemoryUtil.memSet(to, 0, (long)count * toStride);
+            for (var element : wanted.getElements()) {
+                if (!captured.contains(element)) {
+                    continue;
+                }
+                long src = from + captured.getOffset(element);
+                long dst = to + wanted.getOffset(element);
+                int bytes = element.byteSize();
+                for (int i = 0; i < count; i++) {
+                    MemoryUtil.memCopy(src, dst, bytes);
+                    src += fromStride;
+                    dst += toStride;
+                }
+            }
+            MeshData translated = new MeshData(material.memory.build(), new MeshData.DrawState(wanted, count, state.indexCount(), state.mode(), state.indexType()));
+            mesh.close();
+            return translated;
+        }
     }
 
     private record Model(List<Batch> batches, Rect rect, float alpha, int tint, int packedLight, double distance) {

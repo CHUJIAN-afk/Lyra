@@ -17,7 +17,7 @@ LyraAPI.light().spot(20f, 35f).at(pos.x, pos.y, pos.z)
         .intensity(12f).range(10f).startRadius(0.5f);
 ```
 
-`color(int, int, int)` 使用 0～255，`color(float, float, float)` 使用线性强度；位置、范围和光源半径以方块为单位，聚光角度以度为单位。光源在 `RenderLevelStageEvent.AfterSky` 清空，在 `RenderLevelStageEvent.AfterLevel` 收集并照明；请在这两个阶段之间提交，不要缓存 `light()` 返回的池化对象。切换世界与重载资源会释放 GPU 资源。
+`color(int, int, int)` 使用 0～255，`color(float, float, float)` 使用线性强度；位置、范围和光源半径以方块为单位，聚光角度以度为单位。光源在 `RenderFrameEvent.Pre` 清空，在 `RenderLevelStageEvent.AfterLevel` 收集并照明；请在这两个阶段之间提交，不要缓存 `light()` 返回的池化对象。切换世界与重载资源会释放 GPU 资源。
 
 `startRadius(float)` 设置聚光灯起始圆面的半径，单位为方块，默认 `0`。`sourceRadius(float)` 控制表面软阴影的光源采样半径。
 

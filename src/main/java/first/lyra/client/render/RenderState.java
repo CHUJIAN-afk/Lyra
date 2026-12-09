@@ -67,6 +67,8 @@ public final class RenderState {
         } else {
             GlStateManager._disableCull();
         }
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFramebuffer);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFramebuffer);
         glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFramebuffer);
         glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFramebuffer);
         glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
@@ -101,6 +103,7 @@ public final class RenderState {
         GL30.glBindVertexArray(vertexArray);
         glBindBuffer(GL15.GL_ARRAY_BUFFER, vertexBuffer);
         glUseProgram(program);
+        GlStateManager._activeTexture(activeTexture);
         glActiveTexture(activeTexture);
     }
 }

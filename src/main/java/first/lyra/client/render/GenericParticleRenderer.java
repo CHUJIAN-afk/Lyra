@@ -74,8 +74,10 @@ public final class GenericParticleRenderer {
             Vec3 camera = frame.pos;
             Quaternionf rotation = frame.orientation;
             float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-            var particles = minecraft.levelRenderer.getParticlesTarget();
+            var particles = IrisCompat.isUsingShaderPack() ? null : minecraft.levelRenderer.getParticlesTarget();
             HdrTarget.bind(particles != null ? particles : minecraft.getMainRenderTarget(), true);
+            glDisable(GL_SCISSOR_TEST);
+            glColorMask(true, true, true, true);
             glEnable(GL_DEPTH_TEST);
             glDepthFunc(GL_LEQUAL);
             glDepthMask(true);

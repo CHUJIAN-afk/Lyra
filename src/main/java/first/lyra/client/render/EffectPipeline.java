@@ -213,7 +213,6 @@ public final class EffectPipeline {
     }
 
     public static void close() {
-        HdrTarget.releaseBindings();
         if (meshVao != 0) {
             glDeleteVertexArrays(meshVao);
             glDeleteBuffers(meshVbo);
