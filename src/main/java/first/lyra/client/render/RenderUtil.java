@@ -4,10 +4,10 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -23,7 +23,7 @@ import org.joml.Vector3f;
 public final class RenderUtil {
 
     /** 全亮光照常量（packed）。 */
-    public static final int FULL_LIGHT = LightTexture.FULL_BRIGHT;
+    public static final int FULL_LIGHT = LightCoordsUtil.FULL_BRIGHT;
 
     private RenderUtil() {
     }
@@ -39,10 +39,10 @@ public final class RenderUtil {
      * @param alwaysVisible true = 自发光变体（不受光照变暗）
      * @param tintColor    整体染色 ARGB
      */
-    public static void renderImage(ResourceLocation texture, Vec3 center, float width, float height, MultiBufferSource bufferSource, boolean alwaysVisible, int tintColor) {
-        Camera camera = Minecraft.getInstance().getEntityRenderDispatcher().camera;
+    public static void renderImage(Identifier texture, Vec3 center, float width, float height, MultiBufferSource bufferSource, boolean alwaysVisible, int tintColor) {
+        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         VertexConsumer consumer = bufferSource.getBuffer(LyraRenderTypes.texture(texture, alwaysVisible));
-        Vec3 camPos = camera.getPosition();
+        Vec3 camPos = camera.position();
         // 相机朝向四元数（原版实体名牌同款）：rotation × XN(180)
         Quaternionf rotation = new Quaternionf(camera.rotation()).mul(Axis.XN.rotationDegrees(180), new Quaternionf());
         Matrix4f matrix = new Matrix4f().rotate(rotation).setTranslation((float) (center.x - camPos.x), (float) (center.y - camPos.y), (float) (center.z - camPos.z));

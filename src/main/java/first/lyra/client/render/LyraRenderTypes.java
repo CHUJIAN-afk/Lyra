@@ -1,44 +1,45 @@
 package first.lyra.client.render;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
 import first.lyra.Lyra;
-import net.minecraft.Util;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.Sheets;
-import net.minecraft.resources.ResourceLocation;
-
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
+import java.util.Optional;
 import java.util.function.Function;
 
-/**
- * Lyra 渲染类型工厂（1.21.1，26.2 对齐）。
- * <p>
- * 模型管线：items atlas + entity translucent emissive（NEW_ENTITY 格式）。
- * 标记等 alwaysVisible 贴图使用无深度测试的半透明管线（可透视，不被方块遮挡）。
- * </p>
- */
-public class LyraRenderTypes extends RenderType {
+public final class LyraRenderTypes {
+    public static final RenderPipeline TRAIL_PIPELINE = trailPipeline("trail", false);
+    public static final RenderPipeline SORTED_TRAIL_PIPELINE = trailPipeline("sorted_trail", true);
+    public static final RenderPipeline VISIBLE_PIPELINE = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+            .withLocation(Lyra.rl("pipeline/visible_texture")).withCull(false)
+            .withShaderDefine("NO_CARDINAL_LIGHTING").withSampler("Sampler1").withShaderDefine("ALPHA_CUTOUT", 0.1f)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(Optional.empty()).build();
+    private static final RenderType TRAIL = trail(TRAIL_PIPELINE);
+    static final RenderType SORTED_TRAIL = trail(SORTED_TRAIL_PIPELINE);
+    private static final Function<Identifier, RenderType> VISIBLE = Util.memoize(id -> RenderType.create("lyra_visible",
+            RenderSetup.builder(VISIBLE_PIPELINE).withTexture("Sampler0", id).useLightmap().useOverlay().sortOnUpload().createRenderSetup()));
 
-    public LyraRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setupState, Runnable clearState) {
-        super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setupState, clearState);
+    private static RenderPipeline trailPipeline(String name, boolean writeDepth) {
+        return RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+                .withLocation(Lyra.rl("pipeline/" + name)).withVertexShader(Lyra.rl("core/trail"))
+                .withSampler("Sampler1").withShaderDefine("ALPHA_CUTOUT", 0.1f).withCull(false)
+                .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, writeDepth)).build();
     }
 
-    private static final RenderType TRAIL = trail("lyra_trail", RENDERTYPE_ENTITY_TRANSLUCENT_SHADER, LEQUAL_DEPTH_TEST);
-    private static final RenderType EMISSIVE_TRAIL = trail("lyra_emissive_trail", new ShaderStateShard(TrailRenderBatch::emissiveShader), LEQUAL_DEPTH_TEST);
-    static final RenderType FABULOUS_TRAIL = trail("lyra_fabulous_trail", new ShaderStateShard(TrailRenderBatch::fabulousShader), NO_DEPTH_TEST);
-
-    private static RenderType trail(String name, ShaderStateShard shader, DepthTestStateShard depthTest) {
-        CompositeState state = CompositeState.builder()
-                .setShaderState(shader)
-                .setTextureState(new TextureStateShard(Lyra.rl("textures/trail.png"), false, false))
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                .setCullState(NO_CULL)
-                .setLightmapState(LIGHTMAP)
-                .setOverlayState(OVERLAY)
-                .setDepthTestState(depthTest)
-                .setWriteMaskState(COLOR_WRITE)
-                .createCompositeState(true);
-        return create(name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true, state);
+    private static RenderType trail(RenderPipeline pipeline) {
+        return RenderType.create(pipeline.getLocation().getPath(), RenderSetup.builder(pipeline)
+                .withTexture("Sampler0", Lyra.rl("textures/trail.png")).useLightmap().useOverlay().sortOnUpload().createRenderSetup());
     }
 
     public static RenderType getTrail() {
@@ -46,28 +47,14 @@ public class LyraRenderTypes extends RenderType {
     }
 
     public static RenderType getTrail(boolean emissive) {
-        return emissive ? EMISSIVE_TRAIL : TRAIL;
+        return TRAIL;
     }
 
     public static RenderType getModel() {
-        return Sheets.translucentItemSheet();
+        return RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
     }
 
-    public static RenderType texture(ResourceLocation texture, boolean alwaysVisible) {
-        return alwaysVisible ? NO_DEPTH_TEXTURE.apply(texture) : RenderType.entityTranslucent(texture);
+    public static RenderType texture(Identifier texture, boolean alwaysVisible) {
+        return alwaysVisible ? VISIBLE.apply(texture) : RenderTypes.entityTranslucent(texture);
     }
-
-    private static final Function<ResourceLocation, RenderType> NO_DEPTH_TEXTURE = Util.memoize(texture -> {
-        CompositeState state = CompositeState.builder()
-                .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
-                .setTextureState(new TextureStateShard(texture, false, false))
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                .setCullState(NO_CULL)
-                .setLightmapState(LIGHTMAP)
-                .setOverlayState(OVERLAY)
-                .setDepthTestState(NO_DEPTH_TEST)
-                .setWriteMaskState(COLOR_WRITE)
-                .createCompositeState(true);
-        return create("lyra_texture_no_depth", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true, state);
-    });
 }

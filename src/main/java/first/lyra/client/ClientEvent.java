@@ -1,9 +1,11 @@
 package first.lyra.client;
 
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.api.distmarker.Dist;
+
 import first.lyra.api.LyraAPI;
 import first.lyra.client.render.IrisCompat;
 import first.lyra.client.render.GenericParticleRenderer;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import first.lyra.Lyra;
 import first.lyra.client.light.LyraLights;
 import first.lyra.client.render.AfterimageManager;
@@ -16,29 +18,26 @@ import first.lyra.client.render.EffectPipeline;
 import first.lyra.client.tooltip.LyraTooltipHandler;
 import first.lyra.client.tooltip.RarityTextRenderer;
 import first.lyra.client.tooltip.TooltipProvider;
-import first.lyra.common.dataComponent.LyraRarity;
 import first.lyra.common.item.SummonerWeaponItem;
 import first.lyra.common.particle.genericParticle.GenericParticleProvider;
 import first.lyra.register.LyraParticleRegister;
 import first.lyra.register.LyraRarityRegister;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.ShaderInstance;
+import first.lyra.client.render.EffectShader;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import java.util.ArrayList;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
-import java.io.IOException;
 import java.util.List;
 
 @EventBusSubscriber(modid = Lyra.MODID, value = Dist.CLIENT)
@@ -49,48 +48,70 @@ public class ClientEvent {
         event.registerRenderBuffer(LyraRenderTypes.getTrail());
     }
 
+    private static final List<EffectShader> programs = new ArrayList<>();
+
     @SubscribeEvent
-    public static void shaders(RegisterShadersEvent event) throws IOException {
-        AfterimageManager.close();
-        WholeModelTransparency.close();
-        LyraLights.clear();
-        EffectPipeline.close();
-        TrailRenderBatch.close();
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("generic_particle"), DefaultVertexFormat.POSITION), GenericParticleRenderer::setShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("trail_mixed"), DefaultVertexFormat.NEW_ENTITY), TrailRenderBatch::setEmissiveShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("trail_fabulous"), DefaultVertexFormat.NEW_ENTITY), TrailRenderBatch::setFabulousShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("model_transparency"), DefaultVertexFormat.PARTICLE), WholeModelTransparency::setShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("dynamic_light"), DefaultVertexFormat.POSITION), LyraLights::setShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("dynamic_light_irradiance"), DefaultVertexFormat.POSITION), LyraLights::setIrradianceShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("dynamic_light_visibility"), DefaultVertexFormat.POSITION), LyraLights.occlusion::setShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("dynamic_light_volume"), DefaultVertexFormat.POSITION), LyraLights::setVolumeShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("dynamic_light_blur"), DefaultVertexFormat.POSITION), LyraLights::setBlurShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("bloom_extract"), DefaultVertexFormat.POSITION), EffectPipeline::setExtractShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("bloom_downsample"), DefaultVertexFormat.POSITION), EffectPipeline::setDownsampleShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("bloom_upsample"), DefaultVertexFormat.POSITION), EffectPipeline::setUpsampleShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("bloom_composite"), DefaultVertexFormat.POSITION), EffectPipeline::setCompositeShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("effect_texture"), DefaultVertexFormat.POSITION_TEX_COLOR), EffectPipeline::setTextureShader);
-        event.registerShader(new ShaderInstance(event.getResourceProvider(), Lyra.rl("effect_composite"), DefaultVertexFormat.POSITION), EffectPipeline::setResolveShader);
+    public static void pipelines(RegisterRenderPipelinesEvent event) {
+        event.registerPipeline(LyraRenderTypes.TRAIL_PIPELINE);
+        event.registerPipeline(LyraRenderTypes.VISIBLE_PIPELINE);
+        event.registerPipeline(LyraRenderTypes.SORTED_TRAIL_PIPELINE);
+    }
+
+    private static EffectShader shader(net.minecraft.server.packs.resources.ResourceManager resources, String vertex, String fragment) {
+        var shader = new EffectShader(resources, vertex, fragment);
+        programs.add(shader);
+        return shader;
+    }
+
+    @SubscribeEvent
+    public static void shaders(AddClientReloadListenersEvent event) {
+        event.addListener(Lyra.rl("effect_shaders"), (ResourceManagerReloadListener) resources -> {
+            GenericParticleRenderer.clear();
+            AfterimageManager.close();
+            WholeModelTransparency.close();
+            LyraLights.clear();
+            EffectPipeline.close();
+            TrailRenderBatch.close();
+            programs.forEach(EffectShader::close);
+            programs.clear();
+            GenericParticleRenderer.setShader(shader(resources, "generic_particle", "generic_particle"));
+            WholeModelTransparency.setShader(shader(resources, "model_transparency", "model_transparency"));
+            LyraLights.setShader(shader(resources, "dynamic_light", "dynamic_light"));
+            LyraLights.setIrradianceShader(shader(resources, "dynamic_light", "dynamic_light_irradiance"));
+            LyraLights.occlusion.setShader(shader(resources, "dynamic_light", "dynamic_light_visibility"));
+            LyraLights.setVolumeShader(shader(resources, "dynamic_light", "dynamic_light_volume"));
+            LyraLights.setBlurShader(shader(resources, "dynamic_light", "dynamic_light_blur"));
+            EffectPipeline.setExtractShader(shader(resources, "effect_composite", "bloom_extract"));
+            EffectPipeline.setDownsampleShader(shader(resources, "effect_composite", "bloom_downsample"));
+            EffectPipeline.setUpsampleShader(shader(resources, "effect_composite", "bloom_upsample"));
+            EffectPipeline.setCompositeShader(shader(resources, "bloom_composite", "bloom_composite"));
+            EffectPipeline.setTextureShader(shader(resources, "effect_texture", "effect_texture"));
+            EffectPipeline.setResolveShader(shader(resources, "effect_composite", "effect_composite"));
+        });
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void beginFrame(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY && !IrisCompat.isShadowPass()) {
+    public static void beginFrame(RenderLevelStageEvent.AfterSky event) {
+        if (!IrisCompat.isShadowPass()) {
             LyraLights.beginFrame();
         }
     }
 
     @SubscribeEvent
-    public static void renderParticles(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && !IrisCompat.isShadowPass()) {
+    public static void renderParticles(RenderLevelStageEvent.AfterTranslucentParticles event) {
+        if (!IrisCompat.isShadowPass()) {
             GenericParticleRenderer.render(event);
+            var particles = event.getLevelRenderer().getParticlesTarget();
+            if (particles != null) {
+                TrailRenderBatch.draw(particles);
+            }
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void finishFrame(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL && !IrisCompat.isShadowPass()) {
-            LyraLights.render(event.getCamera(), event.getModelViewMatrix(), event.getProjectionMatrix());
+    public static void finishFrame(RenderLevelStageEvent.AfterLevel event) {
+        if (!IrisCompat.isShadowPass()) {
+            LyraLights.render(Minecraft.getInstance().gameRenderer.getMainCamera(), new org.joml.Matrix4f(event.getModelViewMatrix()), event.getLevelRenderState().cameraRenderState.projectionMatrix);
             WholeModelTransparency.prepareLighting();
             TrailRenderBatch.draw();
             WholeModelTransparency.finishFrame();
@@ -98,14 +119,14 @@ public class ClientEvent {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void renderAttachments(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES && !IrisCompat.isShadowPass()) {
+    public static void renderAttachments(RenderLevelStageEvent.AfterTranslucentFeatures event) {
+        if (!IrisCompat.isShadowPass()) {
             Minecraft minecraft = Minecraft.getInstance();
             if (minecraft.level != null) {
                 MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
-                float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-                AfterimageManager.render(minecraft.level, event.getCamera(), event.getPoseStack(), partialTick);
-                AttachmentEntityRenderDispatcher.render(minecraft.level, event.getCamera(), event.getPoseStack(), TrailRenderBatch.collect(buffers), partialTick);
+                float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+                AfterimageManager.render(minecraft.level, Minecraft.getInstance().gameRenderer.getMainCamera(), event.getPoseStack(), partialTick);
+                AttachmentEntityRenderDispatcher.render(minecraft.level, Minecraft.getInstance().gameRenderer.getMainCamera(), event.getPoseStack(), TrailRenderBatch.collect(buffers), partialTick);
                 buffers.endBatch();
             }
         }
@@ -125,7 +146,7 @@ public class ClientEvent {
     public static void loadChunk(ChunkEvent.Load event) {
         if (event.getLevel().isClientSide()) {
             var pos = event.getChunk().getPos();
-            LyraLights.occlusion.markColumnDirty(pos.x, pos.z);
+            LyraLights.occlusion.markColumnDirty(pos.x(), pos.z());
         }
     }
 
@@ -133,7 +154,7 @@ public class ClientEvent {
     public static void unloadChunk(ChunkEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             var pos = event.getChunk().getPos();
-            LyraLights.occlusion.markColumnDirty(pos.x, pos.z);
+            LyraLights.occlusion.markColumnDirty(pos.x(), pos.z());
         }
     }
 

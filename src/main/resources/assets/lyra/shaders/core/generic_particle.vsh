@@ -1,6 +1,6 @@
 #version 150
 
-#moj_import <fog.glsl>
+#moj_import <lyra:effect_fog.glsl>
 
 in vec4 InstancePosition;
 in vec4 InstanceVelocity;

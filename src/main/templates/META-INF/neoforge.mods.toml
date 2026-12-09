@@ -75,14 +75,14 @@ side = "BOTH"
 [[dependencies."${mod_id}"]]
 modId = "iris"
 type = "optional"
-versionRange = "[1.8,)"
+versionRange = "[1.11,2)"
 ordering = "AFTER"
 side = "CLIENT"
 
 [[dependencies."${mod_id}"]]
 modId = "geckolib"
 type = "optional"
-versionRange = "[4.9.3,5)"
+versionRange = "[5.5.3,6)"
 ordering = "AFTER"
 side = "BOTH"
 

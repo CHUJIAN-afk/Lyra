@@ -2,7 +2,8 @@ package first.lyra.register;
 
 import it.unimi.dsi.fastutil.ints.Int2DoubleFunction;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
@@ -49,7 +50,7 @@ public class SimpleMobEffectBuilder {
     /**
      * 添加属性修改器
      */
-    public SimpleMobEffectBuilder addAttributeModifier(Holder<Attribute> attribute, ResourceLocation id, double amount, AttributeModifier.Operation operation) {
+    public SimpleMobEffectBuilder addAttributeModifier(Holder<Attribute> attribute, Identifier id, double amount, AttributeModifier.Operation operation) {
         this.attributeModifiers.add(new AttributeModifierEntry(attribute, id, amount, operation));
         return this;
     }
@@ -57,7 +58,7 @@ public class SimpleMobEffectBuilder {
     /**
      * 添加曲线属性修改器
      */
-    public SimpleMobEffectBuilder addAttributeModifier(Holder<Attribute> attribute, ResourceLocation id, Int2DoubleFunction curve, AttributeModifier.Operation operation) {
+    public SimpleMobEffectBuilder addAttributeModifier(Holder<Attribute> attribute, Identifier id, Int2DoubleFunction curve, AttributeModifier.Operation operation) {
         this.attributeCurveModifiers.add(new AttributeCurveEntry(attribute, id, operation, curve));
         return this;
     }
@@ -68,12 +69,12 @@ public class SimpleMobEffectBuilder {
     public MobEffect build() {
         MobEffect effect = new MobEffect(category, color) {
             @Override
-            public boolean applyEffectTick(@NotNull LivingEntity entity, int amplifier) {
+            public boolean applyEffectTick(@NotNull ServerLevel level, @NotNull LivingEntity entity, int amplifier) {
                 if (applyEffectTick != null) {
                     applyEffectTick.accept(entity, amplifier);
                     return true;
                 }
-                return super.applyEffectTick(entity, amplifier);
+                return super.applyEffectTick(level, entity, amplifier);
             }
 
             @Override
@@ -93,9 +94,9 @@ public class SimpleMobEffectBuilder {
         return effect;
     }
 
-    private record AttributeModifierEntry(Holder<Attribute> attribute, ResourceLocation id, double amount, AttributeModifier.Operation operation) {
+    private record AttributeModifierEntry(Holder<Attribute> attribute, Identifier id, double amount, AttributeModifier.Operation operation) {
     }
 
-    private record AttributeCurveEntry(Holder<Attribute> attribute, ResourceLocation id, AttributeModifier.Operation operation, Int2DoubleFunction curve) {
+    private record AttributeCurveEntry(Holder<Attribute> attribute, Identifier id, AttributeModifier.Operation operation, Int2DoubleFunction curve) {
     }
 }

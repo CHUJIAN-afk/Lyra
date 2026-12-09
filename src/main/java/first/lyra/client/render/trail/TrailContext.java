@@ -5,7 +5,7 @@ import first.lyra.client.render.RenderContext;
 import first.lyra.common.attachmentEntity.AttachmentEntity;
 import first.lyra.common.attachmentEntity.PathNode;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
@@ -169,12 +169,12 @@ public abstract class TrailContext<T extends AttachmentEntity> {
 
     /** RGB 颜色与 alpha 打包为 ARGB 顶点色 */
     protected static int packColor(int rgb, float alpha) {
-        return FastColor.ARGB32.color(clampByte(alpha * 255F), (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+        return ARGB.color(clampByte(alpha * 255F), (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
     }
 
     /** RGB 颜色与 alpha、亮度增强打包为 ARGB 顶点色 */
     protected static int packColor(int rgb, float alpha, float brightness) {
-        return FastColor.ARGB32.color(
+        return ARGB.color(
                 clampByte(alpha * 255F),
                 Math.min(255, Math.round(((rgb >> 16) & 0xFF) * brightness)),
                 Math.min(255, Math.round(((rgb >> 8) & 0xFF) * brightness)),

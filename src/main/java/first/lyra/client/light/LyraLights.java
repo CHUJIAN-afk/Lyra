@@ -1,17 +1,15 @@
 package first.lyra.client.light;
 
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.platform.TextureUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
 import first.lyra.client.config.ClientConfig;
 import first.lyra.client.render.EffectPipeline;
+import first.lyra.client.render.EffectShader;
 import first.lyra.client.render.HdrTarget;
 import first.lyra.client.render.IrisCompat;
 import first.lyra.client.render.RenderState;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -37,29 +35,29 @@ public final class LyraLights {
     private static int columns;
     private static int rows;
     private static TextureTarget scene;
-    private static ShaderInstance shader;
-    private static ShaderInstance irradianceShader;
-    private static ShaderInstance volumeShader;
-    private static ShaderInstance blurShader;
+    private static EffectShader shader;
+    private static EffectShader irradianceShader;
+    private static EffectShader volumeShader;
+    private static EffectShader blurShader;
     private static HdrTarget volume;
     private static HdrTarget blur;
     private static HdrTarget irradiance;
     private static final Matrix4f viewInverse = new Matrix4f();
     private static Vec3 lightOrigin = Vec3.ZERO;
 
-    public static void setShader(ShaderInstance value) {
+    public static void setShader(EffectShader value) {
         shader = value;
     }
 
-    public static void setVolumeShader(ShaderInstance value) {
+    public static void setVolumeShader(EffectShader value) {
         volumeShader = value;
     }
 
-    public static void setIrradianceShader(ShaderInstance value) {
+    public static void setIrradianceShader(EffectShader value) {
         irradianceShader = value;
     }
 
-    public static void setBlurShader(ShaderInstance value) {
+    public static void setBlurShader(EffectShader value) {
         blurShader = value;
     }
 
@@ -82,7 +80,7 @@ public final class LyraLights {
         return !visible.isEmpty();
     }
 
-    public static void bindLights(ShaderInstance target) {
+    public static void bindLights(EffectShader target) {
         target.setSampler("LyraLightData", lightTexture);
         target.setSampler("LyraLightTiles", tileTexture);
         target.safeGetUniform("LyraTileCount").set(columns, rows);
@@ -95,7 +93,7 @@ public final class LyraLights {
         viewInverse.set(view).invert();
         visible.clear();
         if (ClientConfig.DynamicLights.get()) {
-            Vec3 origin = camera.getPosition();
+            Vec3 origin = camera.position();
             lightOrigin = origin;
             Matrix4f clip = new Matrix4f(projection).mul(view);
             for (int i = 0; i < count; i++) {
@@ -112,37 +110,58 @@ public final class LyraLights {
             }
             if (!visible.isEmpty()) {
                 RenderState state = new RenderState();
-                upload(origin, view, projection, main.width, main.height);
-                if (scene == null) {
-                    scene = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
+                if (scene == null || scene.useStencil != main.useStencil) {
+                    if (scene != null) {
+                        scene.destroyBuffers();
+                    }
+                    scene = new TextureTarget("Lyra dynamic light scene", main.width, main.height, true, main.useStencil);
                 } else if (scene.width != main.width || scene.height != main.height) {
-                    scene.resize(main.width, main.height, Minecraft.ON_OSX);
+                    scene.resize(main.width, main.height);
                 }
-                if (main.isStencilEnabled() && !scene.isStencilEnabled()) {
-                    scene.enableStencil();
-                }
-                GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
-                GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, scene.frameBufferId);
-                GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height,
+                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                HdrTarget.bind(scene, false);
+                int sceneFramebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+                HdrTarget.bind(main, true);
+                GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, sceneFramebuffer);
+                GL30.glBlitFramebuffer(0, 0, main.width, main.height, 0, 0, main.width, main.height,
                         GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
-                main.bindWrite(true);
-                RenderSystem.disableScissor();
-                RenderSystem.colorMask(true, true, true, true);
-                RenderSystem.disableDepthTest();
-                RenderSystem.depthMask(false);
-                RenderSystem.disableBlend();
-                RenderSystem.disableCull();
+                GL11.glColorMask(true, true, true, true);
+                GL11.glDisable(GL11.GL_DEPTH_TEST);
+                GL11.glDepthMask(false);
+                GL11.glDisable(GL11.GL_BLEND);
+                GL11.glDisable(GL11.GL_CULL_FACE);
+                int boundTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+                // 图集上传会保留像素行跨度，浮点数据使用紧密布局。
+                int rowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
+                int skipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
+                int skipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
+                int alignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+                GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+                GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+                upload(origin, view, projection, main.width, main.height);
                 occlusion.render(Minecraft.getInstance().level, origin, viewInverse, visible, lightTexture);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, boundTexture);
+                GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, rowLength);
+                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skipPixels);
+                GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skipRows);
+                GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
                 Matrix4f inverseProjection = new Matrix4f(projection).invert();
+                if (RenderSystem.getDevice().isZZeroToOne()) {
+                    inverseProjection.translate(0, 0, 0.5f).scale(1, 1, 0.5f);
+                }
                 irradiance = HdrTarget.resize(irradiance, main.width, main.height, false);
                 volume = HdrTarget.resize(volume, main.width, main.height, false);
                 blur = HdrTarget.resize(blur, main.width, main.height, false);
                 boolean shadows = visible.stream().anyMatch(light -> light.castShadows);
                 for (int pass = 0; pass < 2; pass++) {
                     HdrTarget target = pass == 0 ? irradiance : volume;
-                    ShaderInstance lightShader = pass == 0 ? irradianceShader : volumeShader;
+                    EffectShader lightShader = pass == 0 ? irradianceShader : volumeShader;
                     target.bindWrite(true);
-                    lightShader.setSampler("SceneDepth", scene.getDepthTextureId());
+                    lightShader.safeGetUniform("LyraShadowSamples").set(1);
+                    lightShader.safeGetUniform("LyraVolumeSteps").set(4);
+                    lightShader.setSampler("SceneDepth", HdrTarget.depth(scene));
                     lightShader.safeGetUniform("ScreenSize").set((float) main.width, (float) main.height);
                     lightShader.safeGetUniform("InverseProjection").set(inverseProjection);
                     bindLights(lightShader);
@@ -153,7 +172,7 @@ public final class LyraLights {
                         for (int axis = 0; axis < 2; axis++) {
                             (axis == 0 ? blur : target).bindWrite(true);
                             blurShader.setSampler("LightBuffer", (axis == 0 ? target : blur).getColorTextureId());
-                            blurShader.setSampler("SceneDepth", scene.getDepthTextureId());
+                            blurShader.setSampler("SceneDepth", HdrTarget.depth(scene));
                             blurShader.safeGetUniform("ScreenSize").set((float) main.width, (float) main.height);
                             blurShader.safeGetUniform("InverseProjection").set(inverseProjection);
                             blurShader.safeGetUniform("SkyDepth").set(pass == 0 ? -1f : 10000f);
@@ -164,15 +183,17 @@ public final class LyraLights {
                         }
                     }
                 }
-                main.bindWrite(true);
-                shader.setSampler("SceneColor", scene.getColorTextureId());
-                shader.setSampler("SceneDepth", scene.getDepthTextureId());
+                HdrTarget.bind(main, true);
+                shader.setSampler("SceneColor", HdrTarget.color(scene));
+                shader.setSampler("SceneDepth", HdrTarget.depth(scene));
                 shader.setSampler("VolumeLight", volume.getColorTextureId());
                 shader.setSampler("Irradiance", irradiance.getColorTextureId());
                 shader.safeGetUniform("ScreenSize").set((float) main.width, (float) main.height);
                 shader.safeGetUniform("InverseProjection").set(inverseProjection);
-                shader.safeGetUniform("FogStart").set(RenderSystem.getShaderFogStart());
-                shader.safeGetUniform("FogEnd").set(RenderSystem.getShaderFogEnd());
+                var fog = Minecraft.getInstance().gameRenderer.getGameRenderState().levelRenderState.cameraRenderState.fogData;
+                shader.safeGetUniform("FogDistances").set(fog.environmentalStart, fog.environmentalEnd, fog.renderDistanceStart, fog.renderDistanceEnd);
+                shader.safeGetUniform("FogAlpha").set(fog.color.w);
+                shader.safeGetUniform("LyraViewInverse").set(viewInverse);
                 shader.apply();
                 EffectPipeline.drawFullscreenQuad();
                 shader.clear();
@@ -240,24 +261,18 @@ public final class LyraLights {
             }
         }
         if (lightTexture == -1) {
-            lightTexture = TextureUtil.generateTextureId();
-            tileTexture = TextureUtil.generateTextureId();
+            lightTexture = GL11.glGenTextures();
+            tileTexture = GL11.glGenTextures();
         }
-        // 图集上传会保留像素行跨度，浮点数据使用紧密布局。
-        GlStateManager._pixelStore(GL11.GL_UNPACK_ROW_LENGTH, 0);
-        GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_PIXELS, 0);
-        GlStateManager._pixelStore(GL11.GL_UNPACK_SKIP_ROWS, 0);
-        GlStateManager._pixelStore(GL11.GL_UNPACK_ALIGNMENT, 4);
-        GlStateManager._bindTexture(lightTexture);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, lightTexture);
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA32F, 5, visible.size(), 0, GL11.GL_RGBA, GL11.GL_FLOAT, data.flip());
         MemoryUtil.memFree(data);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        GlStateManager._bindTexture(tileTexture);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, tileTexture);
         GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA32F, columns * 33, rows, 0, GL11.GL_RGBA, GL11.GL_FLOAT, tiles);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
         GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        GlStateManager._bindTexture(0);
     }
 
     public static void clear() {
@@ -276,8 +291,8 @@ public final class LyraLights {
             scene = null;
         }
         if (lightTexture != -1) {
-            TextureUtil.releaseTextureId(lightTexture);
-            TextureUtil.releaseTextureId(tileTexture);
+            GL11.glDeleteTextures(lightTexture);
+            GL11.glDeleteTextures(tileTexture);
             lightTexture = -1;
             tileTexture = -1;
         }

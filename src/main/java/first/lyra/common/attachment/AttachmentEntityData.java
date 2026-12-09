@@ -9,6 +9,7 @@ import first.lyra.register.LyraAttachmentRegister;
 import first.lyra.register.LyraRegistries;
 import first.lyra.utils.LyraStreamCodecs;
 import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.DecoderException;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
@@ -46,6 +47,9 @@ public class AttachmentEntityData {
     }
 
     public void tick() {
+        if (isClientSide()) {
+            applyPendingSync();
+        }
         uuidToEntity.clear();
         for (List<AttachmentEntity> list : groups.values()) {
             for (AttachmentEntity entity : list) {
@@ -53,7 +57,6 @@ public class AttachmentEntityData {
             }
         }
         if (isClientSide()) {
-            applyPendingSync();
             renderCache.clear();
             if (isRunning()) {
                 for (List<AttachmentEntity> list : groups.values()) {
@@ -67,21 +70,9 @@ public class AttachmentEntityData {
             if (isRunning()) {
                 boolean levelChange = level != null && level != owner.level();
                 level = owner.level();
-                Long2ObjectOpenHashMap<List<Minion>> sameCache = null;
-                // tick实体
+                updateMinionFormations(groups.values());
                 for (List<AttachmentEntity> list : groups.values()) {
                     for (AttachmentEntity entity : list) {
-                        if (entity instanceof Minion minion) {
-                            if (sameCache == null) {
-                                sameCache = new Long2ObjectOpenHashMap<>();
-                            }
-                            List<Minion> minionList = sameCache.computeIfAbsent(minion.getSameHash(), key -> new ArrayList<>());
-                            minion.setOrder(minionList.size());
-                            minionList.add(minion);
-                            for (Minion value : minionList) {
-                                value.setSameSize(list.size());
-                            }
-                        }
                         if (levelChange) {
                             entity.onLevelChange();
                         }
@@ -163,6 +154,29 @@ public class AttachmentEntityData {
                 if (!groups.isEmpty() || changed) {
                     changed = false;
                     owner.syncData(LyraAttachmentRegister.EntityData);
+                }
+            }
+        }
+    }
+
+    static void updateMinionFormations(Collection<List<AttachmentEntity>> groups) {
+        Long2ObjectOpenHashMap<List<Minion>> formations = null;
+        for (List<AttachmentEntity> group : groups) {
+            for (AttachmentEntity entity : group) {
+                if (entity instanceof Minion minion) {
+                    if (formations == null) {
+                        formations = new Long2ObjectOpenHashMap<>();
+                    }
+                    formations.computeIfAbsent(minion.getSameHash(), key -> new ArrayList<>()).add(minion);
+                }
+            }
+        }
+        if (formations != null) {
+            for (List<Minion> formation : formations.values()) {
+                for (int i = 0; i < formation.size(); i++) {
+                    Minion minion = formation.get(i);
+                    minion.setOrder(i);
+                    minion.setSameSize(formation.size());
                 }
             }
         }
@@ -260,13 +274,13 @@ public class AttachmentEntityData {
                 groups.clear();
                 int typeCount = buf.readVarInt();
                 for (int i = 0; i < typeCount; i++) {
-                    AttachmentEntityType<?> entityType = LyraRegistries.ATTACHMENT_ENTITY_TYPES.getHolder(buf.readInt()).orElseThrow().value();
+                    AttachmentEntityType<?> entityType = LyraRegistries.ATTACHMENT_ENTITY_TYPES.get(buf.readInt()).orElseThrow().value();
                     List<AttachmentEntity> list = groups.computeIfAbsent(entityType, k -> new ArrayList<>());
                     int listSize = buf.readVarInt();
                     for (int k = 0; k < listSize; k++) {
                         UUID uuid = buf.readUUID();
                         AttachmentEntity entity = existing.get(uuid);
-                        if (entity == null) {
+                        if (entity == null || entity.getType() != entityType) {
                             entity = entityType.factory().get();
                             entity.setUuid(uuid);
                         }
@@ -318,11 +332,20 @@ public class AttachmentEntityData {
             buf.setInt(lengthIndex, buf.writerIndex() - start);
         }
 
+        static byte[] readPayload(RegistryFriendlyByteBuf buf) {
+            int length = buf.readInt();
+            if (length < 0 || length > buf.readableBytes()) {
+                throw new DecoderException("Invalid attachment frame length: " + length);
+            }
+            byte[] payload = new byte[length];
+            buf.readBytes(payload);
+            return payload;
+        }
+
         @Override
         public AttachmentEntityData read(@NotNull IAttachmentHolder holder, @NotNull RegistryFriendlyByteBuf buf, @Nullable AttachmentEntityData oldData) {
             AttachmentEntityData data = oldData != null ? oldData : new AttachmentEntityData(holder);
-            byte[] payload = new byte[buf.readInt()];
-            buf.readBytes(payload);
+            byte[] payload = readPayload(buf);
             if (payload.length != 0) {
                 synchronized (data.pendingPayloadLock) {
                     if (data.pendingPayloads == null) {

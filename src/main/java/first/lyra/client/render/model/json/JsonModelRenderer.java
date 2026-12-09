@@ -1,47 +1,52 @@
 package first.lyra.client.render.model.json;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import first.lyra.client.render.AfterimageManager;
-import first.lyra.client.render.ColorBufferSource;
 import first.lyra.client.render.LyraRenderTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelManager;
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class JsonModelRenderer {
 
-    public static ResourceLocation resourcePath(ResourceLocation modelId) {
-        return ResourceLocation.fromNamespaceAndPath(
-                modelId.getNamespace(),
-                "lyra_model/json/" + modelId.getPath() + "/" + fileName(modelId.getPath())
-        );
+    private static final Map<Identifier, StandaloneModelKey<BlockStateModelPart>> keys = new ConcurrentHashMap<>();
+
+    public static Identifier resourcePath(Identifier modelId) {
+        String path = modelId.getPath();
+        return modelId.withPath("lyra_model/json/" + path + "/" + path.substring(path.lastIndexOf('/') + 1));
     }
 
-    public static ModelResourceLocation standaloneLocation(ResourceLocation modelId) {
-        return ModelResourceLocation.standalone(resourcePath(modelId));
+    public static StandaloneModelKey<BlockStateModelPart> standaloneLocation(Identifier modelId) {
+        return keys.computeIfAbsent(modelId, id -> new StandaloneModelKey<>(id::toString));
     }
 
-    private static String fileName(String path) {
-        int slash = path.lastIndexOf('/');
-        return slash >= 0 ? path.substring(slash + 1) : path;
-    }
-
-    static boolean render(ModelResourceLocation modelLocation, PoseStack poseStack, MultiBufferSource bufferSource, int color, int packedLight) {
-        ModelManager modelManager = Minecraft.getInstance().getModelManager();
-        BakedModel model = modelManager.getModel(modelLocation);
-        if (model != modelManager.getMissingModel()) {
-            AfterimageManager.renderModel(poseStack, bufferSource, ((color >>> 24) & 255) / 255f, packedLight, source -> {
-                ColorBufferSource tinted = new ColorBufferSource(source).setColor(color | 0xFF000000);
-                VertexConsumer consumer = tinted.getBuffer(LyraRenderTypes.getModel());
-                Minecraft.getInstance().getItemRenderer().renderModelLists(model, ItemStack.EMPTY, packedLight, OverlayTexture.NO_OVERLAY, poseStack, consumer);
+    static boolean render(StandaloneModelKey<BlockStateModelPart> key, PoseStack pose, MultiBufferSource buffers, int color, int light) {
+        BlockStateModelPart model = Minecraft.getInstance().getModelManager().getStandaloneModel(key);
+        if (model != null) {
+            AfterimageManager.renderModel(pose, buffers, (color >>> 24) / 255f, light, source -> {
+                VertexConsumer consumer = source.getBuffer(LyraRenderTypes.getModel());
+                QuadInstance instance = new QuadInstance();
+                instance.setColor(color | 0xFF000000);
+                instance.setLightCoords(light);
+                for (Direction direction : Direction.values()) {
+                    for (BakedQuad quad : model.getQuads(direction)) {
+                        consumer.putBakedQuad(pose.last(), quad, instance);
+                    }
+                }
+                for (BakedQuad quad : model.getQuads(null)) {
+                    consumer.putBakedQuad(pose.last(), quad, instance);
+                }
             });
         }
-        return true;
+        return model != null;
     }
 }

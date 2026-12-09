@@ -19,9 +19,9 @@ public class LyraDamageRegister {
     }
 
     public static Holder<DamageType> getDamageTypeHolder(ResourceKey<DamageType> resourceKey, Level level) {
-        Registry<DamageType> damageTypes = level.registryAccess().registry(Registries.DAMAGE_TYPE).orElse(null);
+        Registry<DamageType> damageTypes = level.registryAccess().lookup(Registries.DAMAGE_TYPE).orElse(null);
         if (damageTypes != null) {
-            Holder.Reference<DamageType> holder = damageTypes.getHolder(resourceKey).orElse(null);
+            Holder.Reference<DamageType> holder = damageTypes.get(resourceKey).orElse(null);
             if (holder != null) {
                 return holder;
             }
@@ -30,9 +30,9 @@ public class LyraDamageRegister {
     }
 
     public static DamageSource getDamageSource(ResourceKey<DamageType> resourceKey, Level level) {
-        Registry<DamageType> damageTypes = level.registryAccess().registry(Registries.DAMAGE_TYPE).orElse(null);
+        Registry<DamageType> damageTypes = level.registryAccess().lookup(Registries.DAMAGE_TYPE).orElse(null);
         if (damageTypes != null) {
-            Holder.Reference<DamageType> holder = damageTypes.getHolder(resourceKey).orElse(null);
+            Holder.Reference<DamageType> holder = damageTypes.get(resourceKey).orElse(null);
             if (holder != null) {
                 return new DamageSource(holder, null, null, null);
             }

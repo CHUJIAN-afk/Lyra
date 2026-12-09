@@ -2,10 +2,10 @@ package first.lyra.client.tooltip;
 
 import first.lyra.common.dataComponent.LyraRarity;
 import first.lyra.register.LyraRegistries;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.TextColor;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -16,7 +16,7 @@ public final class RarityTextRenderers {
     private static final ConcurrentMap<LyraRarity, RarityTextRenderer> renderers = new ConcurrentHashMap<>();
 
     public static void register(LyraRarity rarity, RarityTextRenderer renderer) {
-        ResourceLocation id = LyraRegistries.RARITIES.getKey(rarity);
+        Identifier id = LyraRegistries.RARITIES.getKey(rarity);
         if (id == null) {
             throw new IllegalArgumentException("Cannot bind a renderer to an unregistered Lyra rarity");
         }
@@ -25,8 +25,8 @@ public final class RarityTextRenderers {
         }
     }
 
-    public static RarityTextRenderer get(ResourceLocation id) {
-        LyraRarity rarity = LyraRegistries.RARITIES.get(id);
+    public static RarityTextRenderer get(Identifier id) {
+        LyraRarity rarity = LyraRegistries.RARITIES.getValue(id);
         if (rarity == null) {
             throw new IllegalStateException("Unregistered Lyra rarity: " + id);
         }
@@ -38,14 +38,14 @@ public final class RarityTextRenderers {
     }
 
     @Nullable
-    public static TextColor nameColor(ResourceLocation id, ItemStack stack) {
-        LyraRarity rarity = LyraRegistries.RARITIES.get(id);
+    public static TextColor nameColor(Identifier id, ItemStack stack) {
+        LyraRarity rarity = LyraRegistries.RARITIES.getValue(id);
         RarityTextRenderer renderer = rarity == null ? null : renderers.get(rarity);
         return renderer == null ? null : renderer.nameColor(stack, time());
     }
 
     static double time() {
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.level == null ? Util.getMillis() / 50.0 : minecraft.level.getGameTime() + (double) minecraft.getTimer().getGameTimeDeltaPartialTick(true);
+        return minecraft.level == null ? Util.getMillis() / 50.0 : minecraft.level.getGameTime() + (double) minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
     }
 }

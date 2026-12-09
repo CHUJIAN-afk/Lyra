@@ -4,6 +4,8 @@ import first.lyra.common.attachmentEntity.SyncFieldDispatcher;
 import first.lyra.register.LyraAttachmentRegister;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public interface ISyncEntity {
 
@@ -27,7 +29,17 @@ public interface ISyncEntity {
     }
 
     default void loadSyncFields(CompoundTag tag) {
-        getSyncFieldDispatcher().loadNBT(tag.getCompound("lyra:sync_fields"), getSyncEntity().level());
+        getSyncFieldDispatcher().loadNBT(tag.getCompoundOrEmpty("lyra:sync_fields"), getSyncEntity().level());
+    }
+
+    default void saveSyncFields(ValueOutput output) {
+        output.store("lyra:sync_fields", CompoundTag.CODEC, getSyncFieldDispatcher().saveNBT(getSyncEntity().level()));
+    }
+
+    default void loadSyncFields(ValueInput input) {
+        CompoundTag tag = new CompoundTag();
+        input.read("lyra:sync_fields", CompoundTag.CODEC).ifPresent(fields -> tag.put("lyra:sync_fields", fields));
+        loadSyncFields(tag);
     }
 
     default void tickSyncFields() {

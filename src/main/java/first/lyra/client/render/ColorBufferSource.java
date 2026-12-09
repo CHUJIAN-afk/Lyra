@@ -1,10 +1,9 @@
 package first.lyra.client.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.util.FastColor;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.NotNull;
 
 public class ColorBufferSource implements MultiBufferSource {
@@ -50,10 +49,10 @@ public class ColorBufferSource implements MultiBufferSource {
         @Override
         public @NotNull VertexConsumer setColor(int r, int g, int b, int a) {
             if (this.colorARGB != -1) {
-                r = FastColor.ARGB32.red(this.colorARGB);
-                g = FastColor.ARGB32.green(this.colorARGB);
-                b = FastColor.ARGB32.blue(this.colorARGB);
-                a = FastColor.ARGB32.alpha(this.colorARGB);
+                r = ARGB.red(this.colorARGB);
+                g = ARGB.green(this.colorARGB);
+                b = ARGB.blue(this.colorARGB);
+                a = ARGB.alpha(this.colorARGB);
             }
             if (this.alpha < 1.0f) {
                 a = (int) (a * this.alpha);
@@ -87,8 +86,13 @@ public class ColorBufferSource implements MultiBufferSource {
         }
 
         @Override
-        public @NotNull VertexConsumer misc(@NotNull VertexFormatElement element, int @NotNull ... rawData) {
-            inner.misc(element, rawData);
+        public @NotNull VertexConsumer setColor(int argb) {
+            return setColor(ARGB.red(argb), ARGB.green(argb), ARGB.blue(argb), ARGB.alpha(argb));
+        }
+
+        @Override
+        public @NotNull VertexConsumer setLineWidth(float width) {
+            inner.setLineWidth(width);
             return this;
         }
     }

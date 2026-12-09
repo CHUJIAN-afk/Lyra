@@ -3,10 +3,10 @@ package first.lyra.client.render.rendererHelper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import first.lyra.client.render.LyraRenderTypes;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import org.joml.Matrix4f;
 
 /**
@@ -130,9 +130,9 @@ public class LaserRendererHelper {
                 .pose();
 
         // 基础颜色分量：RGB 全层一致（保证圆柱连续，不压黑接缝），仅 alpha 按层渐变
-        int baseR = FastColor.ARGB32.red(colorRGB);
-        int baseG = FastColor.ARGB32.green(colorRGB);
-        int baseB = FastColor.ARGB32.blue(colorRGB);
+        int baseR = ARGB.red(colorRGB);
+        int baseG = ARGB.green(colorRGB);
+        int baseB = ARGB.blue(colorRGB);
         int baseA = Math.clamp(Math.round(alpha * 255), 0, 255);
 
         for (int layer = 0; layer < layers; layer++) {
@@ -163,7 +163,7 @@ public class LaserRendererHelper {
 
         // 该层统一顶点色：RGB 不衰减，alpha 按层渐变
         int a = Math.max(0, Math.min(255, Math.round(baseA * layerAlpha)));
-        int vertexColor = FastColor.ARGB32.color(a, baseR, baseG, baseB);
+        int vertexColor = ARGB.color(a, baseR, baseG, baseB);
 
         for (int j = 0; j < segments; j++) {
             float angle1 = (float) (j) / segments * (float) (Math.PI * 2.0);
@@ -194,7 +194,7 @@ public class LaserRendererHelper {
                 .setColor(color)
                 .setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT)
+                .setLight(LightCoordsUtil.FULL_BRIGHT)
                 .setNormal(0, 0, 1);
     }
 

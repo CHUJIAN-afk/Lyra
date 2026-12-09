@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "lyra:formations_use_their_own_size_and_order",
+  "max_ticks": 100,
+  "structure": "lyra:sync_empty"
+}

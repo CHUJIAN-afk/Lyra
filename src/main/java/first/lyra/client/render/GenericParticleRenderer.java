@@ -1,12 +1,10 @@
 package first.lyra.client.render;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import first.lyra.common.particle.genericParticle.GenericParticleOptions;
 import first.lyra.mixin.ParticleSpriteSetAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.renderer.ShaderInstance;
+import com.mojang.blaze3d.opengl.GlTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
@@ -32,10 +30,10 @@ public final class GenericParticleRenderer {
     private static final List<Pending> pending = new ArrayList<>();
     private static final Map<SpriteSet, SpriteFrames> spriteFrames = new LinkedHashMap<>();
     private static final Random random = new Random();
-    private static ShaderInstance shader;
+    private static EffectShader shader;
     private static long clock;
 
-    public static void setShader(ShaderInstance value) {
+    public static void setShader(EffectShader value) {
         shader = value;
     }
 
@@ -72,23 +70,32 @@ public final class GenericParticleRenderer {
         if (shader != null && !batches.isEmpty()) {
             RenderState state = new RenderState();
             Minecraft minecraft = Minecraft.getInstance();
-            Vec3 camera = event.getCamera().getPosition();
-            Quaternionf rotation = event.getCamera().rotation();
-            float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthMask(true);
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.disableCull();
+            var frame = event.getLevelRenderState().cameraRenderState;
+            Vec3 camera = frame.pos;
+            Quaternionf rotation = frame.orientation;
+            float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            var particles = minecraft.levelRenderer.getParticlesTarget();
+            HdrTarget.bind(particles != null ? particles : minecraft.getMainRenderTarget(), true);
+            glEnable(GL_DEPTH_TEST);
+            glDepthFunc(GL_LEQUAL);
+            glDepthMask(true);
+            glEnable(GL_BLEND);
+            glBlendEquation(GL_FUNC_ADD);
+            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+            glDisable(GL_CULL_FACE);
             int activeTexture = glGetInteger(GL_ACTIVE_TEXTURE);
             glActiveTexture(GL_TEXTURE2);
             int previousBufferTexture = glGetInteger(GL_TEXTURE_BINDING_BUFFER);
             glActiveTexture(activeTexture);
-            int previousTexture = RenderSystem.getShaderTexture(0);
-            int previousLight = RenderSystem.getShaderTexture(2);
-            minecraft.gameRenderer.lightTexture().turnOnLightLayer();
-            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
-            shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), minecraft.getWindow());
+            shader.setSampler("Sampler0", ((GlTexture) minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES).getTexture()).glId());
+            shader.setSampler("Sampler2", ((GlTexture) minecraft.gameRenderer.lightmap().texture()).glId());
+            shader.safeGetUniform("ModelViewMat").set(event.getModelViewMatrix());
+            shader.safeGetUniform("ProjMat").set(frame.projectionMatrix);
+            shader.safeGetUniform("ColorModulator").set(1f, 1f, 1f, 1f);
+            shader.safeGetUniform("FogStart").set(Math.min(frame.fogData.environmentalStart, frame.fogData.renderDistanceStart));
+            shader.safeGetUniform("FogEnd").set(Math.min(frame.fogData.environmentalEnd, frame.fogData.renderDistanceEnd));
+            shader.safeGetUniform("FogShape").set(1);
+            shader.safeGetUniform("FogColor").set(frame.fogData.color.x, frame.fogData.color.y, frame.fogData.color.z, frame.fogData.color.w);
             shader.safeGetUniform("CameraRotation").set(rotation.x, rotation.y, rotation.z, rotation.w);
             for (Batch batch : batches.values()) {
                 batch.upload();
@@ -106,13 +113,11 @@ public final class GenericParticleRenderer {
                 glActiveTexture(activeTexture);
                 glBindVertexArray(batch.vao);
                 glDrawArraysInstanced(GL_TRIANGLES, 0, 12, batch.particles.size());
+                shader.clear();
             }
-            shader.clear();
             glActiveTexture(GL_TEXTURE2);
             glBindTexture(GL_TEXTURE_BUFFER, previousBufferTexture);
             glActiveTexture(activeTexture);
-            RenderSystem.setShaderTexture(0, previousTexture);
-            RenderSystem.setShaderTexture(2, previousLight);
             state.restore();
         }
     }

@@ -2,12 +2,11 @@ package first.lyra.provider;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -42,20 +41,24 @@ public abstract class LyraAbstractLootProvider {
 
     public void init() {
         Optional<IEventBus> optional = ModList.get().getModContainerById(modid).map(ModContainer::getEventBus);
-        optional.ifPresent(eventBus -> eventBus.addListener((GatherDataEvent event) -> {
-            loot();
-            DataGenerator generator = event.getGenerator();
-            PackOutput output = generator.getPackOutput();
-            CompletableFuture<HolderLookup.Provider> lookup = event.getLookupProvider();
-            generator.addProvider(event.includeServer(), new LootTables(output, lookup, modid, entityLoot, chestLoot));
-            generator.addProvider(event.includeServer(), new LootModifiers(output, lookup, modid, entityLoot.keySet(), chestLoot.keySet()));
-        }));
+        optional.ifPresent(eventBus -> {
+            eventBus.addListener(GatherDataEvent.Client.class, this::gather);
+            eventBus.addListener(GatherDataEvent.Server.class, this::gather);
+        });
+    }
+
+    private void gather(GatherDataEvent event) {
+        loot();
+        PackOutput output = event.getGenerator().getPackOutput();
+        CompletableFuture<HolderLookup.Provider> lookup = event.getLookupProvider();
+        event.addProvider(new LootTables(output, lookup, modid, entityLoot, chestLoot));
+        event.addProvider(new LootModifiers(output, lookup, modid, entityLoot.keySet(), chestLoot.keySet()));
     }
 
     public abstract void loot();
 
     public void addEntityLoot(EntityType<?> entityType, LootPool.Builder builder) {
-        entityLoot.computeIfAbsent(entityType.getDefaultLootTable(), key -> new ArrayList<>()).add(builder);
+        entityType.getDefaultLootTable().ifPresent(key -> entityLoot.computeIfAbsent(key, ignored -> new ArrayList<>()).add(builder));
     }
 
     public void addChestLoot(ResourceKey<LootTable> lootTable, LootPool.Builder builder) {
@@ -63,7 +66,7 @@ public abstract class LyraAbstractLootProvider {
     }
 
     private static ResourceKey<LootTable> subTable(String modid, ResourceKey<LootTable> lootTable) {
-        return ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(modid, "with/" + lootTable.location().getPath()));
+        return ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(modid, "with/" + lootTable.identifier().getPath()));
     }
 
     private static class LootTables extends LootTableProvider {
@@ -104,8 +107,8 @@ public abstract class LyraAbstractLootProvider {
         }
 
         private void addModifiers(Set<ResourceKey<LootTable>> lootTables) {
-            lootTables.forEach(lootTable -> add(lootTable.location().getPath(), new AddTableLootModifier(
-                    new LootItemCondition[]{LootTableIdCondition.builder(lootTable.location()).build()},
+            lootTables.forEach(lootTable -> add(lootTable.identifier().getPath(), new AddTableLootModifier(
+                    new LootItemCondition[]{LootTableIdCondition.builder(lootTable.identifier()).build()}, 0,
                     subTable(modid, lootTable))));
         }
     }

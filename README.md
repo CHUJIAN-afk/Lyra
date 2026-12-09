@@ -1,6 +1,8 @@
-# Lyra 1.21.1.39 / NeoForge
+# Lyra 26.1.2.40 / NeoForge
 
-Lyra 自带动态光照和特效合成管线，不再需要 Photon、LDLib2 或 KilaGraph。Registrate 继续以 jarjar 内置。GeckoLib 仅为可选联动，使用 Geo 虚拟实体渲染器的子模组需要自行声明 GeckoLib 4.9.3 前置。
+Lyra 自带动态光照和特效合成管线，不再需要 Photon、LDLib2 或 KilaGraph。Registrate 继续以 jarjar 内置。GeckoLib 仅为可选联动，使用 Geo 虚拟实体渲染器的子模组需要自行声明 GeckoLib 5.5.3 前置。
+
+目标环境：Minecraft 26.1.2、NeoForge 26.1.2.130、Java 25。使用 Gradle Wrapper 构建；本地依赖坐标为 first:Lyra:26.1.2.40。
 
 ## 动态光照
 
@@ -15,7 +17,7 @@ LyraAPI.light().spot(20f, 35f).at(pos.x, pos.y, pos.z)
         .intensity(12f).range(10f).startRadius(0.5f);
 ```
 
-`color(int, int, int)` 使用 0～255，`color(float, float, float)` 使用线性强度；位置、范围和光源半径以方块为单位，聚光角度以度为单位。光源在 `AFTER_SKY` 清空，在 `AFTER_LEVEL` 收集并照明；请在这两个阶段之间提交，不要缓存 `light()` 返回的池化对象。切换世界与重载资源会释放 GPU 资源。
+`color(int, int, int)` 使用 0～255，`color(float, float, float)` 使用线性强度；位置、范围和光源半径以方块为单位，聚光角度以度为单位。光源在 `RenderLevelStageEvent.AfterSky` 清空，在 `RenderLevelStageEvent.AfterLevel` 收集并照明；请在这两个阶段之间提交，不要缓存 `light()` 返回的池化对象。切换世界与重载资源会释放 GPU 资源。
 
 `startRadius(float)` 设置聚光灯起始圆面的半径，单位为方块，默认 `0`。`sourceRadius(float)` 控制表面软阴影的光源采样半径。
 
@@ -31,7 +33,7 @@ LyraAPI.light().spot(20f, 35f).at(pos.x, pos.y, pos.z)
 
 ## GeckoLib 可选接入
 
-Lyra 的常规依赖保持 GeckoLib 可选。安装 GeckoLib 后，条件 Mixin 为 `AttachmentEntity` 注入 `GeoAnimatable`、实例动画缓存与 tick 实现。
+Lyra 的常规依赖保持 GeckoLib 可选。安装 GeckoLib 后，条件 Mixin 为 `AttachmentEntity` 注入 `GeoAnimatable`及实例动画缓存。
 
 使用 Geo 虚拟实体渲染器的子模组可以设置 Gradle 变体属性 `first.lyra.gecko-api`。Gradle 编译时会使用已注入接口的 Lyra API，运行时仍使用普通 Lyra 模组 JAR。子模组自行添加 GeckoLib 依赖，并在 `neoforge.mods.toml` 中声明 GeckoLib 为必需前置。
 
@@ -43,20 +45,22 @@ configurations.configureEach {
 }
 
 dependencies {
-    implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+    implementation "maven.modrinth:geckolib:1MNDO4Vd" // GeckoLib 5.5.3 for NeoForge 26.1.2
     implementation "first:Lyra:${lyra_version}"
 }
 ```
 
-Geo 渲染器继续继承 `AbstractAttachmentEntityGeoRenderer<T>`。子实体可以用 `@Override` 覆写 `registerControllers`，并直接把 `this` 传给 `AnimationController`。没有动画的实体可以继承默认实现。通用渲染颜色使用 `first.lyra.client.render.Color`，在 Geo 渲染器边界转换为 GeckoLib 的颜色。
+Geo 渲染器继续继承 `AbstractAttachmentEntityGeoRenderer<T>`。子实体可以覆写 `registerControllers`；渲染颜色使用打包 ARGB 整数。模型放在 `assets/<命名空间>/geckolib/models/`，动画放在 `geckolib/animations/`，贴图沿用 `textures/`。
+
+使用独立 JSON 模型时，在客户端 `ModelEvent.RegisterStandalone` 中调用 `LyraModelRenderer.register(event, id)`，然后用 `LyraAPI.model(id)` 取得渲染选项。
 
 该编译变体依赖 Gradle 模块元数据。可以运行 `publishToMavenLocal` 后使用 `mavenLocal()`，也可以解压 GitHub Release 的 Maven ZIP，将解压目录添加为 Gradle 的 Maven 仓库。
 
 ## 整体透明度
 
-半透明模型先收集网格，再按距离绘入共享颜色/深度图集。每个模型占用独立区域，消除自身重叠后只应用一次整体透明度。图集装满便批量合成并复用，不再为每个模型分配纹理、读取完整 GL 状态或复制世界深度。
+半透明模型使用可复用的颜色、深度纹理：每个模型仅清除自己的屏幕矩形，先用原材质绘制以消除自身重叠，然后按由远到近的顺序叠加整体透明度。每个模型需要一次合成绘制；残影密集时会增加绘制次数。
 
-同材质的模型整帧合并上传顶点和索引，连续绘制时只设置一次材质与着色器，每个模型按自己的索引范围绘制。面排序使用复用的基本类型数组，同距时保持原顺序。图集按模型占用面积扩容并跨帧复用，常规分辨率下颜色与深度纹理预算约 64 MiB；更高分辨率至少保留一屏大小。切换世界或重载资源时释放。
+不透明模型继续使用原版缓冲。切换世界或重载资源时释放中间纹理。
 
 模型在世界透明层和 Lyra 世界照明后合成，使用硬件深度测试接受遮挡，不写世界深度。颜色、深度、Lyra 光源数据使用批量合成路径；没有光源时跳过光照计算。完全不透明的模型保留普通路径，完全透明的模型跳过。
 
@@ -72,7 +76,7 @@ WholeModelTransparency.render(poseStack, buffers, opacity, packedLight, source -
 
 Iris 为可选联动，未安装时跳过阴影 Mixin。安装 Iris 1.8 及以上并启用支持实体阴影的光影包后，Lyra 会在 Iris 的实体阴影通道中提交虚拟实体模型，使用该通道的视图、相机坐标和缓冲，不依赖玩家画面是否看得到模型。
 
-阴影使用模型正常透明度，跳过第一人称近距离淡出；完全透明的模型不投影。Geo、JSON、`LyraModelRenderer.virtualEntity` 及原版物品模型复用现有渲染代码，JSON 的物品图集材质在阴影通道转为直接写入阴影缓冲的实体材质，半透明模型不进入屏幕透明度图集。半透明阴影的混合与颜色由光影包决定。
+阴影使用模型正常透明度，跳过第一人称近距离淡出；完全透明的模型不投影。Geo、JSON、`LyraModelRenderer.virtualEntity` 及原版物品模型复用现有渲染代码，JSON 的物品图集材质在阴影通道转为直接写入阴影缓冲的实体材质，半透明模型不进入整体透明度合成层。半透明阴影的混合与颜色由光影包决定。
 
 阴影通道跳过上下文拖尾和残影，过滤拖尾材质及非模型顶点格式，不续期即时动态光。默认 `renderShadowModel` 会调用已有的 `renderModel` 与 `render`，兼容模型仍放在 `render` 中的旧渲染器；若 `render` 中含自绘着色器、粒子等附加操作，可覆写 `renderShadowModel(PoseStack, MultiBufferSource)`，仅提交需要投影的模型。
 

@@ -15,10 +15,10 @@ import first.lyra.register.LyraRegistries;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -71,11 +71,11 @@ public class SummonerWeaponItem<T extends Minion> extends Item {
     }
 
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
+    public @NotNull InteractionResult use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
         ItemCooldowns cooldowns = player.getCooldowns();
         ItemStack itemStack = player.getItemInHand(hand);
-        if (!cooldowns.isOnCooldown(itemStack.getItem()) && !level.isClientSide()) {
-            cooldowns.addCooldown(itemStack.getItem(), 4);
+        if (!cooldowns.isOnCooldown(itemStack) && !level.isClientSide()) {
+            cooldowns.addCooldown(itemStack, 4);
             player.swing(hand, true);
             if (!player.isShiftKeyDown()) {
                 summon(player, itemStack);
@@ -162,7 +162,7 @@ public class SummonerWeaponItem<T extends Minion> extends Item {
     public List<Component> getTooltips(ItemStack itemStack, Player player) {
         List<Component> toolTips = new ArrayList<>();
         AttachmentEntityType<?> type = getEntityType();
-        ResourceLocation location = LyraRegistries.ATTACHMENT_ENTITY_TYPES.getKey(type);
+        Identifier location = LyraRegistries.ATTACHMENT_ENTITY_TYPES.getKey(type);
         if (location == null) {
             return toolTips;
         }

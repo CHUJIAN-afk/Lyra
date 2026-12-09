@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "lyra:attachment_frame_keeps_following_data",
+  "max_ticks": 100,
+  "structure": "lyra:sync_empty"
+}

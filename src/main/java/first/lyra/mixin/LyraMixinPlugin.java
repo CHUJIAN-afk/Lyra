@@ -1,6 +1,6 @@
 package first.lyra.mixin;
 
-import net.neoforged.fml.loading.LoadingModList;
+import net.neoforged.fml.loading.FMLLoader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -22,10 +22,10 @@ public class LyraMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.contains(".gecko.")) {
-            return LoadingModList.get().getModFileById("geckolib") != null;
+            return FMLLoader.getCurrent().getLoadingModList().getModFileById("geckolib") != null;
         }
         if (mixinClassName.contains(".iris.")) {
-            return LoadingModList.get().getModFileById("iris") != null;
+            return FMLLoader.getCurrent().getLoadingModList().getModFileById("iris") != null;
         }
         return true;
     }

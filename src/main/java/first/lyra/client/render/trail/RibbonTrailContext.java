@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import first.lyra.client.render.LyraRenderTypes;
 import first.lyra.client.render.RenderContext;
 import first.lyra.common.attachmentEntity.AttachmentEntity;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.phys.Vec3;
@@ -89,10 +89,10 @@ public class RibbonTrailContext<T extends AttachmentEntity> extends TrailContext
                 float crx = (float) (curr.pos().x - renderPos.x), cry = (float) (curr.pos().y - renderPos.y), crz = (float) (curr.pos().z - renderPos.z);
                 float prx = (float) (prev.pos().x - renderPos.x), pry = (float) (prev.pos().y - renderPos.y), prz = (float) (prev.pos().z - renderPos.z);
 
-                buffer.addVertex(pose, crx + currTip.x, cry + currTip.y, crz + currTip.z).setColor(currTipColor).setUv(0F, 0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-                buffer.addVertex(pose, crx + currBase.x, cry + currBase.y, crz + currBase.z).setColor(currBaseColor).setUv(1F, 0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-                buffer.addVertex(pose, prx + prevBase.x, pry + prevBase.y, prz + prevBase.z).setColor(prevBaseColor).setUv(1F, 1F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-                buffer.addVertex(pose, prx + prevTip.x, pry + prevTip.y, prz + prevTip.z).setColor(prevTipColor).setUv(0F, 1F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
+                buffer.addVertex(pose, crx + currTip.x, cry + currTip.y, crz + currTip.z).setColor(currTipColor).setUv(0F, 0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 0, 1);
+                buffer.addVertex(pose, crx + currBase.x, cry + currBase.y, crz + currBase.z).setColor(currBaseColor).setUv(1F, 0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 0, 1);
+                buffer.addVertex(pose, prx + prevBase.x, pry + prevBase.y, prz + prevBase.z).setColor(prevBaseColor).setUv(1F, 1F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 0, 1);
+                buffer.addVertex(pose, prx + prevTip.x, pry + prevTip.y, prz + prevTip.z).setColor(prevTipColor).setUv(0F, 1F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 0, 1);
             }
         }
     }

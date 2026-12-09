@@ -63,7 +63,7 @@ public record BatchedParticlesPayload(List<Entry> entries) implements CustomPack
             Player player = context.player();
             Level level = player.level();
             for (Entry entry : payload.entries()) {
-                level.addParticle(entry.options(), false, entry.x(), entry.y(), entry.z(), entry.vx(), entry.vy(), entry.vz());
+                level.addParticle(entry.options(), entry.x(), entry.y(), entry.z(), entry.vx(), entry.vy(), entry.vz());
             }
         });
     }

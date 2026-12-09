@@ -1,6 +1,6 @@
 # 物品稀有度
 
-`LyraRarity` 是 `lyra:rarities` 注册表中的条目。物品组件 `lyra:rarity` 的类型是 `ResourceLocation`，存档和网络同步使用 `命名空间:路径`。客户端在绘制物品 Tooltip 标题时根据 ID 找到注册条目，再调用该条目绑定的渲染器。
+`LyraRarity` 是 `lyra:rarities` 注册表中的条目。物品组件 `lyra:rarity` 的类型是 `Identifier`，存档和网络同步使用 `命名空间:路径`。客户端在绘制物品 Tooltip 标题时根据 ID 找到注册条目，再调用该条目绑定的渲染器。
 
 ## 注册稀有度与赋值
 

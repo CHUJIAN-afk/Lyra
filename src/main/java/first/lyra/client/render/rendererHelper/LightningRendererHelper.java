@@ -3,10 +3,10 @@ package first.lyra.client.render.rendererHelper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import first.lyra.client.render.LyraRenderTypes;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -207,9 +207,9 @@ public class LightningRendererHelper {
         }
         dir.div(length); // 单位方向
 
-        int baseR = FastColor.ARGB32.red(colorRGB);
-        int baseG = FastColor.ARGB32.green(colorRGB);
-        int baseB = FastColor.ARGB32.blue(colorRGB);
+        int baseR = ARGB.red(colorRGB);
+        int baseG = ARGB.green(colorRGB);
+        int baseB = ARGB.blue(colorRGB);
         int baseA = Math.max(0, Math.min(255, Math.round(alpha * 255)));
 
         // 1) 采样主链扭曲点（消费一段随机序列）
@@ -229,7 +229,7 @@ public class LightningRendererHelper {
             float radius = mix(radiusCore, radiusOuter, mix(innerRatio, 1.0f, layerRatio));
             float layerAlpha = mix(1.0f, 0.15f, layerRatio);
             int a = Math.max(0, Math.min(255, Math.round(baseA * layerAlpha)));
-            int vertexColor = FastColor.ARGB32.color(a, baseR, baseG, baseB);
+            int vertexColor = ARGB.color(a, baseR, baseG, baseB);
             renderLayer(consumer, pose, points, perpA, perpB, radius, vertexColor);
         }
 
@@ -271,7 +271,7 @@ public class LightningRendererHelper {
                 float radius = mix(radiusCore, radiusOuter, mix(innerRatio, 1.0f, layerRatio)) * 0.6f; // 分支更细
                 float layerAlpha = mix(1.0f, 0.15f, layerRatio);
                 int a = Math.max(0, Math.min(255, Math.round(baseA * 0.7f * layerAlpha)));
-                int vertexColor = FastColor.ARGB32.color(a, baseR, baseG, baseB);
+                int vertexColor = ARGB.color(a, baseR, baseG, baseB);
                 renderLayer(consumer, pose, bPoints, bpa, bpb, radius, vertexColor);
             }
         }
@@ -376,7 +376,7 @@ public class LightningRendererHelper {
                 .setColor(color)
                 .setUv(u, vCoord)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT)
+                .setLight(LightCoordsUtil.FULL_BRIGHT)
                 .setNormal(normal.x, normal.y, normal.z);
     }
 

@@ -10,10 +10,12 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.gui.components.debug.DebugScreenEntries;
+import net.minecraft.client.renderer.ShapeRenderer;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -28,7 +30,7 @@ public class AttachmentEntityRenderDispatcher {
     private static final Map<AttachmentEntityType<?>, IAttachmentEntityRenderer<?>> renderers = new HashMap<>();
 
     public static void render(ClientLevel level, Camera camera, PoseStack poseStack, MultiBufferSource bufferSource, float partialTick) {
-        render(level, camera.getPosition(), poseStack, bufferSource, partialTick, true);
+        render(level, camera.position(), poseStack, bufferSource, partialTick, true);
     }
 
     public static void renderShadows(ClientLevel level, PoseStack poseStack, MultiBufferSource bufferSource, float partialTick, double cameraX, double cameraY, double cameraZ) {
@@ -41,8 +43,8 @@ public class AttachmentEntityRenderDispatcher {
         for (AbstractClientPlayer player : players) {
             List<AttachmentEntity> entities = player.getData(LyraAttachmentRegister.EntityData).getRenderCache();
             int playerLight = getLightCoords(level, player.getLightProbePosition(partialTick));
-            boolean showHitboxes = debug && Minecraft.getInstance().getEntityRenderDispatcher().shouldRenderHitBoxes();
-            VertexConsumer debugConsumer = showHitboxes ? bufferSource.getBuffer(RenderType.lines()) : null;
+            boolean showHitboxes = debug && Minecraft.getInstance().debugEntries.isCurrentlyEnabled(DebugScreenEntries.ENTITY_HITBOXES);
+            VertexConsumer debugConsumer = showHitboxes ? bufferSource.getBuffer(RenderTypes.lines()) : null;
             for (AttachmentEntity entity : entities) {
                 poseStack.pushPose();
                 PathNode renderNode = entity.getRenderNode(partialTick);
@@ -51,7 +53,7 @@ public class AttachmentEntityRenderDispatcher {
                 // 渲染实体模型
                 IAttachmentEntityRenderer<AttachmentEntity> renderer = getRenderer(entity);
                 if (renderer != null) {
-                    int lightCoords = Math.max(playerLight, getLightCoords(level, pos));
+                    int lightCoords = LightCoordsUtil.max(playerLight, getLightCoords(level, pos));
                     renderer.render(entity, poseStack, bufferSource, partialTick, lightCoords, renderNode);
                 }
                 if (debug && ClientConfig.DebugMode.isTrue()) {
@@ -66,26 +68,26 @@ public class AttachmentEntityRenderDispatcher {
         BlockPos blockPos = BlockPos.containing(pos);
         int sky = level.getBrightness(LightLayer.SKY, blockPos);
         int block = Math.max(level.getBrightness(LightLayer.BLOCK, blockPos), level.getBlockState(blockPos).getLightEmission(level, blockPos));
-        return LightTexture.pack(block, sky);
+        return LightCoordsUtil.pack(block, sky);
     }
 
     private static void debugRender(PoseStack poseStack, AttachmentEntity entity, boolean showHitboxes, PathNode renderNode, VertexConsumer debugConsumer) {
         if (showHitboxes) {
-            LevelRenderer.renderLineBox(poseStack, debugConsumer, -0.001, -0.001, -0.001, 0.001, 0.001, 0.001, 1.0F, 1.0F, 0.0F, 1.0F);
+            ShapeRenderer.renderShape(poseStack, debugConsumer, Shapes.box(-0.001, -0.001, -0.001, 0.001, 0.001, 0.001), 0, 0, 0, 0xFFFFFF00, 1);
             poseStack.pushPose();
             poseStack.mulPose(Axis.YN.rotationDegrees(renderNode.yaw()));
             poseStack.mulPose(Axis.XP.rotationDegrees(renderNode.pitch()));
             poseStack.mulPose(Axis.ZP.rotationDegrees(renderNode.roll()));
-            LevelRenderer.renderLineBox(poseStack, debugConsumer, -0.0001, -0.0001, 0, 0.0001, 0.0001, 2, 0, 0, 1, 1.0F);
-            LevelRenderer.renderLineBox(poseStack, debugConsumer, -0.0001, 0, -0.0001, 0.0001, 0.5, 0.0001, 0, 0, 1, 1.0F);
+            ShapeRenderer.renderShape(poseStack, debugConsumer, Shapes.box(-0.0001, -0.0001, 0, 0.0001, 0.0001, 2), 0, 0, 0, 0xFF0000FF, 1);
+            ShapeRenderer.renderShape(poseStack, debugConsumer, Shapes.box(-0.0001, 0, -0.0001, 0.0001, 0.5, 0.0001), 0, 0, 0, 0xFF0000FF, 1);
             if (entity instanceof IEntityCollision<?> iCollideAttack) {
                 if (iCollideAttack.renderHitbox()) {
-                    LevelRenderer.renderLineBox(poseStack, debugConsumer, iCollideAttack.getHitbox(), 1.0F, 0.0F, 0.0F, 1.0F);
+                    ShapeRenderer.renderShape(poseStack, debugConsumer, Shapes.create(iCollideAttack.getHitbox()), 0, 0, 0, 0xFFFF0000, 1);
                 }
             }
             poseStack.popPose();
             if (entity instanceof IBlockCollision<?> iBlockCollision) {
-                LevelRenderer.renderLineBox(poseStack, debugConsumer, iBlockCollision.getBlockCollisionBox(), 0.0F, 1.0F, 0.0F, 1.0F);
+                ShapeRenderer.renderShape(poseStack, debugConsumer, Shapes.create(iBlockCollision.getBlockCollisionBox()), 0, 0, 0, 0xFF00FF00, 1);
             }
         }
     }

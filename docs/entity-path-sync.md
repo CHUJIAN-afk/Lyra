@@ -1,6 +1,6 @@
 # 普通实体接入路径关键帧与字段同步
 
-适用 Minecraft 1.21.1 / NeoForge。实体保留原有的 `Entity`、`Mob`、`Projectile` 等父类，实现 `first.lyra.common.entity.IPathEntity` 即可使用虚拟实体已有的 `PathNode`、`PlannedPath`、`RenderKeyframe` 和 `SyncFieldDispatcher`。
+适用 Minecraft 26.1.2 / NeoForge。实体保留原有的 `Entity`、`Mob`、`Projectile` 等父类，实现 `first.lyra.common.entity.IPathEntity` 即可使用虚拟实体已有的 `PathNode`、`PlannedPath`、`RenderKeyframe` 和 `SyncFieldDispatcher`。
 
 接口提供默认行为，实体自行在 `tick()` 末尾调用 `tickPath()`；Lyra 不会自动替实体调用。`tickPath()` 同时处理路径和字段同步，每 tick 调用一次，两端都要执行。只需要字段同步时，实现 `ISyncEntity` 并调用 `tickSyncFields()`。在实体 NBT 读写方法中分别调用 `loadSyncFields(tag)` 和 `saveSyncFields(tag)`，已注册字段便会自动保存和恢复。
 
@@ -16,7 +16,8 @@ import first.lyra.common.attachmentEntity.PlannedPath;
 import first.lyra.common.attachmentEntity.SyncFieldDispatcher;
 import first.lyra.common.entity.IPathEntity;
 import first.lyra.utils.LyraStreamCodecs;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -76,12 +77,12 @@ public class ExampleEntity extends Entity implements IPathEntity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
         loadSyncFields(tag);
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         saveSyncFields(tag);
     }
 }
@@ -93,87 +94,9 @@ public class ExampleEntity extends Entity implements IPathEntity {
 
 ## 接入客户端渲染
 
-渲染器使用 `EntityPathRender.translate` 修正 tick 内曲线位置，再使用 `rotate` 应用完整三轴姿态。下面的渲染器不额外施加原版 yaw/pitch，模型朝向沿用 `PathNode` 的局部 +Z 约定。
+26.1.2 使用渲染状态分离提取和提交。重写客户端渲染器的 `extractRenderState(entity, state, partialTick)` 时，将 `entity.getRenderNode(partialTick)` 的位置偏移和四元数写入自定义状态。位置偏移为路径节点位置减去 `entity.getPosition(partialTick)`；不要在渲染状态里长期持有实体或世界。
 
-```java
-package example.entity;
-
-import com.mojang.blaze3d.vertex.PoseStack;
-import first.lyra.client.render.EntityPathRender;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-
-public class ExampleRenderer extends EntityRenderer<ExampleEntity> {
-
-    private final ItemRenderer itemRenderer;
-    private final ItemStack model = new ItemStack(Items.DIAMOND_SWORD);
-
-    public ExampleRenderer(EntityRendererProvider.Context context) {
-        super(context);
-        itemRenderer = context.getItemRenderer();
-    }
-
-    @Override
-    public void render(ExampleEntity entity, float yaw, float partialTick,
-                       PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
-        poseStack.pushPose();
-        EntityPathRender.translate(entity, poseStack, partialTick);
-        EntityPathRender.rotate(entity, poseStack, partialTick);
-        itemRenderer.renderStatic(model, ItemDisplayContext.FIXED, packedLight,
-                OverlayTexture.NO_OVERLAY, poseStack, buffers, entity.level(), entity.getId());
-        poseStack.popPose();
-        super.render(entity, yaw, partialTick, poseStack, buffers, packedLight);
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(ExampleEntity entity) {
-        return TextureAtlas.LOCATION_BLOCKS;
-    }
-}
-```
-
-在自己模组的客户端 `EntityRenderersEvent.RegisterRenderers` 监听器内注册：
-
-```java
-event.registerEntityRenderer(MY_ENTITY_TYPE.get(), ExampleRenderer::new);
-```
-
-渲染器类与注册逻辑放在客户端代码中。`translate` 在朝向、缩放等模型变换之前调用；`rotate` 已包含 roll，不再调用 `roll`。模型固有的朝向和中心偏移在它们之后调整。`super.render` 保留实体名称等父类渲染行为。
-
-已有自定义渲染器若已按 `getRenderNode(partialTick)` 施加 yaw/pitch，可仅调用 `EntityPathRender.roll`，它绕变换后的局部 +Z 轴旋转。所有角度均为度，朝向插值使用 `PathNode.lerp` 的四元数最短弧。
-
-### LivingEntityRenderer / MobRenderer
-
-生物模型正面沿局部 -Z，基础渲染器已经旋转了 `180° - yaw`。在现有渲染器的 `render` 中用 push/pop 包住 `translate` 和 `super.render`，再重写 `setupRotations`，使用视觉节点的 yaw 后追加 `rotateLiving`：
-
-```java
-@Override
-public void render(MyMob entity, float yaw, float partialTick,
-                   PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
-    poseStack.pushPose();
-    EntityPathRender.translate(entity, poseStack, partialTick);
-    super.render(entity, yaw, partialTick, poseStack, buffers, packedLight);
-    poseStack.popPose();
-}
-
-@Override
-protected void setupRotations(MyMob entity, PoseStack poseStack, float bob,
-                              float bodyYaw, float partialTick, float scale) {
-    super.setupRotations(entity, poseStack, bob,
-            entity.getRenderNode(partialTick).yaw(), partialTick, scale);
-    EntityPathRender.rotateLiving(entity, poseStack, partialTick);
-}
-```
-
-`rotateLiving` 追加局部 -X 俯仰和 -Z 翻滚，使最终整体姿态与 `PathNode` 一致。普通站立生物可使用上面的接法；睡眠、游泳、死亡翻转等特殊姿态继续由具体渲染器决定组合顺序。模型自身的头部俯仰动画仍会生效，若路径 pitch 只表示整体朝向，应在模型的 `setupAnim` 中自行决定是否保留这层头部俯仰。
+在 `submit(state, poseStack, collector, camera)` 中用 push/pop 隔离变换，先平移上述偏移，再用四元数旋转模型并提交。若父渲染器已施加了 yaw/pitch，请勿重复施加完整姿态。需要在模组客户端的 `EntityRenderersEvent.RegisterRenderers` 中注册渲染器。直接持有实体和当前 PoseStack 的自定义回调仍可使用 `EntityPathRender.translate/rotate/roll/rotateLiving`。
 
 ## 路径方法与行为
 
@@ -215,13 +138,13 @@ public class MyEntity extends ExistingEntity implements ISyncEntity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
         loadSyncFields(tag);
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         saveSyncFields(tag);
     }

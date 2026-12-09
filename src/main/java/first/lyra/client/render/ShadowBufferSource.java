@@ -3,9 +3,10 @@ package first.lyra.client.render;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import org.jetbrains.annotations.NotNull;
 
 final class ShadowBufferSource implements MultiBufferSource {
@@ -18,6 +19,16 @@ final class ShadowBufferSource implements MultiBufferSource {
 
         @Override
         public @NotNull VertexConsumer setColor(int r, int g, int b, int a) {
+            return this;
+        }
+
+        @Override
+        public @NotNull VertexConsumer setColor(int argb) {
+            return this;
+        }
+
+        @Override
+        public @NotNull VertexConsumer setLineWidth(float width) {
             return this;
         }
 
@@ -50,10 +61,10 @@ final class ShadowBufferSource implements MultiBufferSource {
 
     @Override
     public @NotNull VertexConsumer getBuffer(@NotNull RenderType type) {
-        if (type == LyraRenderTypes.getTrail() || (type.format() != DefaultVertexFormat.NEW_ENTITY && type.format() != DefaultVertexFormat.BLOCK)) {
+        if (type == LyraRenderTypes.getTrail() || (type.format() != DefaultVertexFormat.ENTITY && type.format() != DefaultVertexFormat.BLOCK)) {
             return DISCARD;
         }
-        RenderType shadowType = type == Sheets.translucentItemSheet() ? RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS) : type;
+        RenderType shadowType = type == Sheets.translucentItemSheet() ? RenderTypes.entityTranslucent(TextureAtlas.LOCATION_ITEMS) : type;
         return inner.getBuffer(shadowType);
     }
 }

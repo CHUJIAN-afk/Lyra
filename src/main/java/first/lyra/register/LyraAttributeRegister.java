@@ -3,7 +3,6 @@ package first.lyra.register;
 import com.tterrag.registrate.Registrate;
 import com.tterrag.registrate.util.entry.RegistryEntry;
 import first.lyra.Lyra;
-import net.minecraft.Util;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
@@ -21,7 +20,7 @@ public class LyraAttributeRegister {
     public static final RegistryEntry<Attribute, Attribute> SummonSearchRange = register("summon_search_range", 1, 0, 10);
 
     private static RegistryEntry<Attribute, Attribute> register(String name, double defaultValue, double min, double max) {
-        return REGISTER.simple(name, Registries.ATTRIBUTE, () -> new RangedAttribute(Util.makeDescriptionId("attribute", Lyra.rl(name)), defaultValue, min, max).setSyncable(true));
+        return REGISTER.simple(name, Registries.ATTRIBUTE, () -> new RangedAttribute(Lyra.rl(name).toLanguageKey("attribute"), defaultValue, min, max).setSyncable(true));
     }
 
     public static void init() {

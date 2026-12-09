@@ -1,6 +1,6 @@
 package first.lyra.client.render;
 
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 public record Color(int argbInt) {
@@ -12,7 +12,7 @@ public record Color(int argbInt) {
     }
 
     public static Color ofARGB(float alpha, float red, float green, float blue) {
-        return new Color(FastColor.ARGB32.color(Mth.clamp((int) (alpha * 255), 0, 255),
+        return new Color(ARGB.color(Mth.clamp((int) (alpha * 255), 0, 255),
                 Mth.clamp((int) (red * 255), 0, 255), Mth.clamp((int) (green * 255), 0, 255), Mth.clamp((int) (blue * 255), 0, 255)));
     }
 
@@ -21,7 +21,7 @@ public record Color(int argbInt) {
     }
 
     public int getAlpha() {
-        return FastColor.ARGB32.alpha(argbInt);
+        return ARGB.alpha(argbInt);
     }
 
     public float getAlphaFloat() {
@@ -29,7 +29,7 @@ public record Color(int argbInt) {
     }
 
     public int getRed() {
-        return FastColor.ARGB32.red(argbInt);
+        return ARGB.red(argbInt);
     }
 
     public float getRedFloat() {
@@ -37,7 +37,7 @@ public record Color(int argbInt) {
     }
 
     public int getGreen() {
-        return FastColor.ARGB32.green(argbInt);
+        return ARGB.green(argbInt);
     }
 
     public float getGreenFloat() {
@@ -45,7 +45,7 @@ public record Color(int argbInt) {
     }
 
     public int getBlue() {
-        return FastColor.ARGB32.blue(argbInt);
+        return ARGB.blue(argbInt);
     }
 
     public float getBlueFloat() {

@@ -55,7 +55,7 @@ public class TargetCache {
     }
 
     public void tick() {
-        this.serverLevel = owner.serverLevel();
+        this.serverLevel = owner.level();
         visibilityCache.clear();
         targetCache.clear();
         hurterHistory.replaceAll((key, value) -> value - 1);
@@ -271,7 +271,7 @@ public class TargetCache {
 
     public boolean isVisibility(@Nullable LivingEntity living1, @Nullable LivingEntity living2) {
         if (living1 != null && living2 != null && living1.level() == serverLevel && living2.level() == serverLevel) {
-            long key = ChunkPos.asLong(living1.getId(), living2.getId());
+            long key = ChunkPos.pack(living1.getId(), living2.getId());
             byte visible = visibilityCache.get(key);
             if (visible == 0) {
                 visible = hasLineOfSight(living1.getEyePosition(), living2.getEyePosition()) ? (byte) 1 : (byte) -1;
@@ -287,12 +287,12 @@ public class TargetCache {
     }
 
     private @Nullable LevelChunkSection getVisibilitySection(int x, int y, int z) {
-        long key = ChunkPos.asLong(x, z);
+        long key = ChunkPos.pack(x, z);
         LevelChunk chunk = chunkCache.get(key);
         if (chunk == null && !chunkCache.containsKey(key)) {
             chunk = serverLevel.getChunkSource().getChunkNow(x, z);
             chunkCache.put(key, chunk);
         }
-        return chunk == null ? null : chunk.getSection(y - chunk.getMinSection());
+        return chunk == null ? null : chunk.getSection(chunk.getSectionIndexFromSectionY(y));
     }
 }

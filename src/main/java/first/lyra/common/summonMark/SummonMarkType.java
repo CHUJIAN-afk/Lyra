@@ -7,7 +7,7 @@ import first.lyra.common.consumer.Consumer4;
 import first.lyra.common.consumer.Consumer5;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public record SummonMarkType(
-        ResourceLocation location,
+        Identifier location,
         float additionalDamage,
         float additionalArmorPierce,
         float criticalHitRate,

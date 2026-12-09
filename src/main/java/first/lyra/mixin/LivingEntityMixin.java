@@ -20,15 +20,12 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-
-import javax.annotation.Nullable;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
@@ -36,32 +33,15 @@ public abstract class LivingEntityMixin {
     @Shadow
     protected abstract boolean isAlwaysExperienceDropper();
 
-    @Shadow
-    public abstract boolean wasExperienceConsumed();
-
-    @Shadow
-    protected int lastHurtByPlayerTime;
-
-    @Shadow
-    @Nullable
-    protected Player lastHurtByPlayer;
-
-    @Shadow
-    public abstract int getExperienceReward(ServerLevel level, @Nullable Entity killer);
-
-    @Shadow
-    @Final
-    public int invulnerableDuration;
-
     @SuppressWarnings("DataFlowIssue")
     @WrapWithCondition(
             method = "dropAllDeathLoot",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/LivingEntity;dropExperience(Lnet/minecraft/world/entity/Entity;)V"
+                    target = "Lnet/minecraft/world/entity/LivingEntity;dropExperience(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;)V"
             )
     )
-    private boolean dropExperience(LivingEntity instance, Entity entity, @Local(argsOnly = true) DamageSource damageSource) {
+    private boolean dropExperience(LivingEntity instance, ServerLevel serverlevel, Entity entity, @Local(argsOnly = true) DamageSource damageSource) {
         if (damageSource instanceof AttachmentEntityDamageSource source) {
             Player player = null;
             if (source.getAttachmentEntity() instanceof Minion minion && minion.getOwner() instanceof Player owner) {
@@ -70,8 +50,8 @@ public abstract class LivingEntityMixin {
             if (source.getAttachmentEntity() instanceof Projectile projectile && projectile.getOwner() instanceof Player owner) {
                 player = owner;
             }
-            if (player != null && instance.level() instanceof ServerLevel serverlevel && !wasExperienceConsumed() && (isAlwaysExperienceDropper() || lastHurtByPlayerTime > 0 && instance.shouldDropExperience() && serverlevel.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT))) {
-                int reward = EventHooks.getExperienceDrop(instance, lastHurtByPlayer, getExperienceReward(serverlevel, entity));
+            if (player != null && !instance.wasExperienceConsumed() && (isAlwaysExperienceDropper() || instance.getLastHurtByPlayerMemoryTime() > 0 && instance.shouldDropExperience() && serverlevel.getGameRules().get(GameRules.MOB_DROPS))) {
+                int reward = EventHooks.getExperienceDrop(instance, instance.getLastHurtByPlayer(), instance.getExperienceReward(serverlevel, entity));
                 Vec3 pos = instance.position();
                 int takeXpDelay = player.takeXpDelay;
                 while (reward > 0) {
@@ -90,8 +70,8 @@ public abstract class LivingEntityMixin {
         return true;
     }
 
-    @WrapMethod(method = "hurt")
-    public boolean hurt(DamageSource source, float amount, Operation<Boolean> original) {
+    @WrapMethod(method = "hurtServer")
+    private boolean hurtServer(ServerLevel level, DamageSource source, float amount, Operation<Boolean> original) {
         if (source instanceof AttachmentEntityDamageSource damageSource) {
             Player owner = damageSource.getOwner();
             AttributeInstance instance = owner.getAttribute(LyraAttributeRegister.SummonDamage);
@@ -102,11 +82,11 @@ public abstract class LivingEntityMixin {
                 amount = data.getDamageModifier(damageSource, amount);
             }
         }
-        return original.call(source, amount);
+        return original.call(level, source, amount);
     }
 
     @WrapOperation(
-            method = "hurt",
+            method = "hurtServer",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/entity/LivingEntity;knockback(DDD)V"

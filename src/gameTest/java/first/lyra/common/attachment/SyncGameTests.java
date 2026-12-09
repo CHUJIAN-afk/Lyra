@@ -10,25 +10,34 @@ import first.lyra.common.particle.genericParticle.GenericParticleOptions;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 
 import java.util.List;
 
-@GameTestHolder(Lyra.MODID)
-@PrefixGameTestTemplate(false)
+@EventBusSubscriber(modid = Lyra.MODID)
 public class SyncGameTests {
+    @SubscribeEvent
+    private static void registerTests(RegisterEvent event) {
+        event.register(Registries.TEST_FUNCTION, registry -> {
+            registry.register(Lyra.rl("particle_delta_round_trip"), SyncGameTests::particleDeltaRoundTrip);
+            registry.register(Lyra.rl("attachment_frame_keeps_following_data"), SyncGameTests::attachmentFrameKeepsFollowingData);
+            registry.register(Lyra.rl("fresh_tracker_does_not_consume_pending_delta"), SyncGameTests::freshTrackerDoesNotConsumePendingDelta);
+            registry.register(Lyra.rl("formations_use_their_own_size_and_order"), SyncGameTests::formationsUseTheirOwnSizeAndOrder);
+        });
+    }
+
     private static RegistryFriendlyByteBuf buffer(GameTestHelper helper) {
         return new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
     }
 
-    @GameTest(template = "sync_empty")
     public static void particleDeltaRoundTrip(GameTestHelper helper) {
         var options = new GenericParticleOptions(0x8080ff, 0xffffff, 24, 0.1f, 0.98f, 1f);
         var first = new BatchedParticlesPayload.Entry(options, 1, 2, 3, 0, 0.1, 0);
@@ -46,7 +55,6 @@ public class SyncGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "sync_empty")
     public static void attachmentFrameKeepsFollowingData(GameTestHelper helper) {
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         var data = new AttachmentEntityData(player);
@@ -65,7 +73,6 @@ public class SyncGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "sync_empty")
     public static void freshTrackerDoesNotConsumePendingDelta(GameTestHelper helper) {
         int[] value = {7};
         var sender = SyncFieldDispatcher.create(fields ->
@@ -91,7 +98,6 @@ public class SyncGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "sync_empty")
     public static void formationsUseTheirOwnSizeAndOrder(GameTestHelper helper) {
         Holder<AttachmentEntityType<?>> memberType = Holder.direct(new AttachmentEntityType<>(Lyra.rl("test_minion"), () -> null));
         class Member extends Minion {

@@ -6,7 +6,7 @@ import first.lyra.Lyra;
 import first.lyra.common.dataComponent.MinionWeapon;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class LyraDataComponentRegister {
 
@@ -18,10 +18,10 @@ public class LyraDataComponentRegister {
                     .networkSynchronized(MinionWeapon.STREAM_CODEC)
                     .build());
 
-    public static final RegistryEntry<DataComponentType<?>, DataComponentType<ResourceLocation>> RARITY =
-            REGISTER.simple("rarity", Registries.DATA_COMPONENT_TYPE, () -> DataComponentType.<ResourceLocation>builder()
-                    .persistent(ResourceLocation.CODEC)
-                    .networkSynchronized(ResourceLocation.STREAM_CODEC)
+    public static final RegistryEntry<DataComponentType<?>, DataComponentType<Identifier>> RARITY =
+            REGISTER.simple("rarity", Registries.DATA_COMPONENT_TYPE, () -> DataComponentType.<Identifier>builder()
+                    .persistent(Identifier.CODEC)
+                    .networkSynchronized(Identifier.STREAM_CODEC)
                     .build());
 
     public static void init() {

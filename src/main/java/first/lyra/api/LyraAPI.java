@@ -17,7 +17,7 @@ import first.lyra.common.network.CameraShakePayload;
 import first.lyra.utils.ParticleHelper;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.TextColor;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -89,7 +89,7 @@ public interface LyraAPI {
         return new AfterimageContext();
     }
 
-    static JsonModelRenderOptions model(ResourceLocation location) {
+    static JsonModelRenderOptions model(Identifier location) {
         return LyraModelRenderer.json(location);
     }
 }

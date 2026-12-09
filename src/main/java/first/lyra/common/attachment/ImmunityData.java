@@ -2,6 +2,7 @@ package first.lyra.common.attachment;
 
 import first.lyra.register.LyraAttachmentRegister;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
@@ -38,11 +39,16 @@ public class ImmunityData {
     }
 
     public boolean attack(DamageSource source, float amount) {
+        if (!(owner.level() instanceof ServerLevel level)) {
+            return false;
+        }
         int invulnerableTime = owner.invulnerableTime;
         owner.invulnerableTime = 0;
-        boolean hurt = owner.hurt(source, amount);
-        owner.invulnerableTime = invulnerableTime;
-        return hurt;
+        try {
+            return owner.hurtServer(level, source, amount);
+        } finally {
+            owner.invulnerableTime = invulnerableTime;
+        }
     }
 
     public boolean isActive(UUID uuid) {

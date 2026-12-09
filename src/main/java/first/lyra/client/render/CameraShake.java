@@ -35,7 +35,7 @@ public final class CameraShake {
     public static void apply(ViewportEvent.ComputeCameraAngles event) {
         if (!event.getCamera().isDetached() && !SHAKES.isEmpty()) {
             float partialTick = (float) event.getPartialTick();
-            double time = event.getCamera().getEntity().tickCount + event.getPartialTick();
+            double time = event.getCamera().entity().tickCount + event.getPartialTick();
             float pitch = 0f;
             float roll = 0f;
             for (Shake shake : SHAKES) {

@@ -5,7 +5,7 @@ import com.tterrag.registrate.util.nullness.NonNullSupplier;
 import first.lyra.client.config.ClientConfig;
 import first.lyra.register.LyraLanguageProvider;
 import first.lyra.register.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -20,8 +20,8 @@ public class Lyra {
     public static final String MODID = "lyra";
     public static final NonNullSupplier<Registrate> REGISTRATE = NonNullSupplier.lazy(() -> Registrate.create(MODID));
 
-    public static ResourceLocation rl(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MODID, path.toLowerCase());
+    public static Identifier rl(String path) {
+        return Identifier.fromNamespaceAndPath(MODID, path.toLowerCase());
     }
 
     public Lyra(Dist dist, ModContainer container, IEventBus modBus) {

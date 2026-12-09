@@ -10,7 +10,7 @@ import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix3f;
@@ -57,8 +57,11 @@ public final class AfterimageManager {
             WholeModelTransparency.render(poseStack, original, alpha, packedLight, source -> {
                 Capture capture = new Capture(source);
                 capturing = true;
-                draw.accept(capture);
-                capturing = false;
+                try {
+                    draw.accept(capture);
+                } finally {
+                    capturing = false;
+                }
                 List<Mesh> meshes = new ArrayList<>(capture.builders.size());
                 // 网格以世界锚点为原点保存，移除写入时的摄像机变换。
                 Matrix4f toWorld = new Matrix4f().translation((float) (cameraPosition.x - position.x),
@@ -86,7 +89,7 @@ public final class AfterimageManager {
         if (!IrisCompat.isShadowPass()) {
             double frameTime = level.getGameTime() + (double) partialTick;
             recording = cameraPosition == null || frameTime != time;
-            cameraPosition = camera.getPosition();
+            cameraPosition = camera.position();
             time = frameTime;
             INVERSE_POSE.set(poseStack.last().pose()).invert();
             INVERSE_NORMAL.set(poseStack.last().normal()).invert();

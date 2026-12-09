@@ -14,7 +14,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -29,21 +28,17 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.List;
-import java.util.stream.Stream;
 
 @EventBusSubscriber(modid = Lyra.MODID)
 public class Event {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onModifyDefaultComponents(ModifyDefaultComponentsEvent event) {
-        Stream<Item> allItems = event.getAllItems();
-        allItems.forEach(item -> {
-            MinionWeapon weapon = item.getDefaultInstance().get(LyraDataComponentRegister.MINION_WEAPON);
-            if (weapon != null) {
-                MinionWeaponModifyEvent modifyEvent = new MinionWeaponModifyEvent(item, weapon);
-                NeoForge.EVENT_BUS.post(modifyEvent);
-                event.modify(item, builder -> builder.set(LyraDataComponentRegister.MINION_WEAPON.get(), modifyEvent.toMinionWeapon()));
-            }
+        event.modifyMatching((item, components) -> components.get(LyraDataComponentRegister.MINION_WEAPON.get()) != null, (components, context, item) -> {
+            MinionWeapon weapon = components.get(LyraDataComponentRegister.MINION_WEAPON.get());
+            MinionWeaponModifyEvent modifyEvent = new MinionWeaponModifyEvent(item, weapon);
+            NeoForge.EVENT_BUS.post(modifyEvent);
+            components.set(LyraDataComponentRegister.MINION_WEAPON.get(), modifyEvent.toMinionWeapon());
         });
     }
 
@@ -119,7 +114,7 @@ public class Event {
                 List<SummonMarkInstance> summonMarkInstances = tracker.getSummonMarkInstances();
                 if (source.getEntity() instanceof LivingEntity attacker && target != attacker) {
                     for (SummonMarkInstance instance : summonMarkInstances) {
-                        instance.getType().damagePost(tracker, instance, target, damageSource, event.getNewDamage());
+                        instance.getType().damagePost(tracker, instance, target, damageSource, event.getHealthDamage());
                     }
                 }
             }

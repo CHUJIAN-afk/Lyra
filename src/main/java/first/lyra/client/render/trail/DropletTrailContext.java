@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import first.lyra.client.render.RenderContext;
 import first.lyra.common.attachmentEntity.AttachmentEntity;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -70,10 +70,10 @@ public class DropletTrailContext<T extends AttachmentEntity> extends ConeTrailCo
                 v3.set(cos2 * r2, sin2 * r2, h2).rotate(headNode.rot());
                 v4.set(cos1 * r2, sin1 * r2, h2).rotate(headNode.rot());
 
-                buffer.addVertex(pose, hrx + v1.x, hry + v1.y, hrz + v1.z).setColor(headARGB).setUv(0F, 0F).setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-                buffer.addVertex(pose, hrx + v2.x, hry + v2.y, hrz + v2.z).setColor(headARGB).setUv(1F, 0F).setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-                buffer.addVertex(pose, hrx + v3.x, hry + v3.y, hrz + v3.z).setColor(headARGB).setUv(1F, 1F).setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-                buffer.addVertex(pose, hrx + v4.x, hry + v4.y, hrz + v4.z).setColor(headARGB).setUv(0F, 1F).setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
+                buffer.addVertex(pose, hrx + v1.x, hry + v1.y, hrz + v1.z).setColor(headARGB).setUv(0F, 0F).setOverlay(overlay).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 0, 1);
+                buffer.addVertex(pose, hrx + v2.x, hry + v2.y, hrz + v2.z).setColor(headARGB).setUv(1F, 0F).setOverlay(overlay).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 0, 1);
+                buffer.addVertex(pose, hrx + v3.x, hry + v3.y, hrz + v3.z).setColor(headARGB).setUv(1F, 1F).setOverlay(overlay).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 0, 1);
+                buffer.addVertex(pose, hrx + v4.x, hry + v4.y, hrz + v4.z).setColor(headARGB).setUv(0F, 1F).setOverlay(overlay).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 0, 1);
             }
         }
     }

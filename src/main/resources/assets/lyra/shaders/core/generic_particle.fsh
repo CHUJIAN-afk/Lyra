@@ -1,6 +1,6 @@
 #version 150
 
-#moj_import <fog.glsl>
+#moj_import <lyra:effect_fog.glsl>
 
 uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;

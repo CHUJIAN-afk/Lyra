@@ -1,9 +1,7 @@
 package first.lyra.client.render;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import net.minecraft.client.renderer.ShaderInstance;
+import static org.lwjgl.opengl.GL33.*;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
@@ -35,7 +33,7 @@ public final class RenderState {
     private final int vertexArray = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
     private final int vertexBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
     private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-    private final ShaderInstance shader = RenderSystem.getShader();
+    private final int activeTexture = glGetInteger(GL_ACTIVE_TEXTURE);
 
     public RenderState() {
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
@@ -45,41 +43,64 @@ public final class RenderState {
     }
 
     public void restore() {
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFramebuffer);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFramebuffer);
-        RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
-        GlStateManager._scissorBox(scissor[0], scissor[1], scissor[2], scissor[3]);
+        GlStateManager._depthMask(depthMask);
+        GlStateManager._depthFunc(depthFunction);
+        GlStateManager._colorMask(colorMask[0] | colorMask[1] << 1 | colorMask[2] << 2 | colorMask[3] << 3);
+        GlStateManager._blendFuncSeparate(sourceRgb, destinationRgb, sourceAlpha, destinationAlpha);
         if (scissorTest) {
-            RenderSystem.enableScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
+            GlStateManager._enableScissorTest();
         } else {
-            RenderSystem.disableScissor();
+            GlStateManager._disableScissorTest();
         }
         if (depthTest) {
-            RenderSystem.enableDepthTest();
+            GlStateManager._enableDepthTest();
         } else {
-            RenderSystem.disableDepthTest();
+            GlStateManager._disableDepthTest();
         }
-        RenderSystem.depthMask(depthMask);
-        RenderSystem.depthFunc(depthFunction);
         if (blend) {
-            RenderSystem.enableBlend();
+            GlStateManager._enableBlend();
         } else {
-            RenderSystem.disableBlend();
+            GlStateManager._disableBlend();
         }
-        RenderSystem.blendFuncSeparate(sourceRgb, destinationRgb, sourceAlpha, destinationAlpha);
+        if (cull) {
+            GlStateManager._enableCull();
+        } else {
+            GlStateManager._disableCull();
+        }
+        glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFramebuffer);
+        glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFramebuffer);
+        glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+        glScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
+        if (scissorTest) {
+            glEnable(GL_SCISSOR_TEST);
+        } else {
+            glDisable(GL_SCISSOR_TEST);
+        }
+        if (depthTest) {
+            glEnable(GL_DEPTH_TEST);
+        } else {
+            glDisable(GL_DEPTH_TEST);
+        }
+        glDepthMask(depthMask);
+        glDepthFunc(depthFunction);
+        if (blend) {
+            glEnable(GL_BLEND);
+        } else {
+            glDisable(GL_BLEND);
+        }
+        glBlendFuncSeparate(sourceRgb, destinationRgb, sourceAlpha, destinationAlpha);
         GL20.glBlendEquationSeparate(equationRgb, equationAlpha);
         if (cull) {
-            RenderSystem.enableCull();
+            glEnable(GL_CULL_FACE);
         } else {
-            RenderSystem.disableCull();
+            glDisable(GL_CULL_FACE);
         }
-        RenderSystem.colorMask(colorMask[0] != 0, colorMask[1] != 0, colorMask[2] != 0, colorMask[3] != 0);
-        RenderSystem.clearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
-        RenderSystem.clearDepth(clearDepth);
-        BufferUploader.invalidate();
+        glColorMask(colorMask[0] != 0, colorMask[1] != 0, colorMask[2] != 0, colorMask[3] != 0);
+        glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
+        glClearDepth(clearDepth);
         GL30.glBindVertexArray(vertexArray);
-        GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, vertexBuffer);
-        GlStateManager._glUseProgram(program);
-        RenderSystem.setShader(() -> shader);
+        glBindBuffer(GL15.GL_ARRAY_BUFFER, vertexBuffer);
+        glUseProgram(program);
+        glActiveTexture(activeTexture);
     }
 }

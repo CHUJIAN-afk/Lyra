@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.List;
 
-@Mixin(targets = "net.minecraft.client.particle.ParticleEngine$MutableSpriteSet")
+@Mixin(targets = "net.minecraft.client.particle.ParticleResources$MutableSpriteSet")
 public interface ParticleSpriteSetAccessor {
 
     @Accessor("sprites")

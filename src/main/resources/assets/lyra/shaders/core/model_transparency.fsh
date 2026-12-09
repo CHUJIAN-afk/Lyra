@@ -4,6 +4,7 @@
 
 uniform sampler2D ModelColor;
 uniform sampler2D ModelDepth;
+uniform sampler2D ModelLightmap;
 uniform vec2 ScreenSize;
 uniform mat4 InverseProjection;
 uniform int LyraEnabled;
@@ -45,7 +46,10 @@ vec3 illuminate(vec3 color, ivec2 pixel, ivec2 screenPixel, float depth) {
     float fog = smoothstep(FogStart, max(FogEnd, FogStart + 1e-4), distance) * FogColor.a;
     vec3 unfogged = fog < 0.999 ? clamp((color - FogColor.rgb * fog) / (1.0 - fog), 0.0, 1.0) : color;
     float bound = dot(unfogged, vec3(0.2126, 0.7152, 0.0722)) / 0.85;
-    vec3 albedo = min(unfogged / max(modelParams.y, max(bound, 1e-4)), vec3(1));
+    int lightCoords = int(modelParams.y);
+    vec3 lightColor = texelFetch(ModelLightmap, ivec2(lightCoords & 15, lightCoords >> 4), 0).rgb;
+    float ambient = max(0.01, dot(lightColor, vec3(0.2126, 0.7152, 0.0722)));
+    vec3 albedo = min(unfogged / max(ambient, max(bound, 1e-4)), vec3(1));
     return 1.0 - (1.0 - color) * exp(-albedo * light * (1.0 - fog));
 }
 

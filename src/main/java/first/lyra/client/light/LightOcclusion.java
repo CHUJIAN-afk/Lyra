@@ -1,15 +1,12 @@
 package first.lyra.client.light;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.platform.TextureUtil;
 import first.lyra.client.render.EffectPipeline;
+import first.lyra.client.render.EffectShader;
 import first.lyra.client.render.HdrTarget;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
@@ -38,7 +35,7 @@ public final class LightOcclusion {
     private int originZ;
     private long frame;
     private HdrTarget visibility;
-    private ShaderInstance shader;
+    private EffectShader shader;
 
     private static class Section {
         private int page;
@@ -46,7 +43,7 @@ public final class LightOcclusion {
         private long lastUsed;
     }
 
-    public void setShader(ShaderInstance value) {
+    public void setShader(EffectShader value) {
         shader = value;
     }
 
@@ -65,7 +62,7 @@ public final class LightOcclusion {
         }
     }
 
-    public void bind(ShaderInstance target, Vec3 camera) {
+    public void bind(EffectShader target, Vec3 camera) {
         target.setSampler("LyraVoxelPages", Math.max(pageTexture, 0));
         target.setSampler("LyraVoxelBlocks", Math.max(blockTexture, 0));
         target.safeGetUniform("LyraVoxelOffset").set((float) (camera.x - originX * 16.0),
@@ -94,9 +91,9 @@ public final class LightOcclusion {
                 return remove;
             });
             if (pageTexture == -1) {
-                pageTexture = TextureUtil.generateTextureId();
-                blockTexture = TextureUtil.generateTextureId();
-                GlStateManager._bindTexture(blockTexture);
+                pageTexture = GL11.glGenTextures();
+                blockTexture = GL11.glGenTextures();
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, blockTexture);
                 GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R8UI, 4096, 4096, 0, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
                 GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
                 GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
@@ -106,8 +103,8 @@ public final class LightOcclusion {
                 if (light.castShadows) {
                     int minX = Math.max(originX, SectionPos.blockToSectionCoord(light.position.x - light.range));
                     int maxX = Math.min(originX + 31, SectionPos.blockToSectionCoord(light.position.x + light.range));
-                    int minY = Math.max(Math.max(originY, level.getMinSection()), SectionPos.blockToSectionCoord(light.position.y - light.range));
-                    int maxY = Math.min(Math.min(originY + 15, level.getMaxSection() - 1), SectionPos.blockToSectionCoord(light.position.y + light.range));
+                    int minY = Math.max(Math.max(originY, level.getMinSectionY()), SectionPos.blockToSectionCoord(light.position.y - light.range));
+                    int maxY = Math.min(Math.min(originY + 15, level.getMaxSectionY()), SectionPos.blockToSectionCoord(light.position.y + light.range));
                     int minZ = Math.max(originZ, SectionPos.blockToSectionCoord(light.position.z - light.range));
                     int maxZ = Math.min(originZ + 31, SectionPos.blockToSectionCoord(light.position.z + light.range));
                     for (int y = minY; y <= maxY; y++) {
@@ -130,7 +127,7 @@ public final class LightOcclusion {
                 int z = SectionPos.z(entry.getLongKey()) - originZ;
                 pages[x + 32 * (z + 32 * y)] = entry.getValue().page;
             }
-            GlStateManager._bindTexture(pageTexture);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, pageTexture);
             GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R32UI, 128, 128, 0, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_INT, pages);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
@@ -155,7 +152,6 @@ public final class LightOcclusion {
                 ByteBuffer data = MemoryUtil.memCalloc(4096);
                 int any = 0;
                 int all = 255;
-                BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
                 for (int by = 0; by < 16; by++) {
                     for (int bz = 0; bz < 16; bz++) {
                         for (int bx = 0; bx < 16; bx++) {
@@ -168,7 +164,7 @@ public final class LightOcclusion {
                                 if (!dynamic && masks.containsKey(state)) {
                                     mask = masks.getInt(state);
                                 } else {
-                                    var shape = state.getOcclusionShape(level, pos.set(x * 16 + bx, y * 16 + by, z * 16 + bz));
+                                    var shape = state.getOcclusionShape();
                                     if (Block.isShapeFullBlock(shape)) {
                                         mask = 255;
                                     } else {
@@ -208,7 +204,7 @@ public final class LightOcclusion {
                             }
                         }
                         if (slot < 4096) {
-                            GlStateManager._bindTexture(blockTexture);
+                            GL11.glBindTexture(GL11.GL_TEXTURE_2D, blockTexture);
                             GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, (slot & 63) * 64, (slot >> 6) * 64, 64, 64, GL30.GL_RED_INTEGER, GL11.GL_UNSIGNED_BYTE, data);
                             page = slot + 3;
                         } else {
@@ -238,8 +234,8 @@ public final class LightOcclusion {
         freeSlots.clear();
         nextSlot = 0;
         if (pageTexture != -1) {
-            TextureUtil.releaseTextureId(pageTexture);
-            TextureUtil.releaseTextureId(blockTexture);
+            GL11.glDeleteTextures(pageTexture);
+            GL11.glDeleteTextures(blockTexture);
             pageTexture = -1;
             blockTexture = -1;
         }

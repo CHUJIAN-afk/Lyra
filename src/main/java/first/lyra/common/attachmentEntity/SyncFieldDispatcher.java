@@ -2,7 +2,6 @@ package first.lyra.common.attachmentEntity;
 
 import io.netty.buffer.Unpooled;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.Level;
@@ -133,9 +132,10 @@ public final class SyncFieldDispatcher {
         try {
             for (int i = 0; i < entries.size(); i++) {
                 String key = Integer.toString(i);
-                if (tag.contains(key, Tag.TAG_BYTE_ARRAY)) {
+                byte[] bytes = tag.getByteArray(key).orElse(null);
+                if (bytes != null) {
                     buf.clear();
-                    buf.writeBytes(tag.getByteArray(key));
+                    buf.writeBytes(bytes);
                     entries.get(i).decode(buf, level);
                 }
             }

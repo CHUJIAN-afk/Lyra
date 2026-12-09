@@ -5,8 +5,9 @@ uniform sampler2D VolumeLight;
 uniform sampler2D Irradiance;
 uniform vec2 ScreenSize;
 uniform mat4 InverseProjection;
-uniform float FogStart;
-uniform float FogEnd;
+uniform vec4 FogDistances;
+uniform float FogAlpha;
+uniform mat4 LyraViewInverse;
 in vec2 texCoord;
 out vec4 fragColor;
 vec3 positionAt(ivec2 pixel, float depth) {
@@ -19,7 +20,10 @@ void main() {
     float depth = texelFetch(SceneDepth, pixel, 0).r;
     if (depth < 1.0) {
         vec3 p = positionAt(pixel, depth);
-        float fog = 1.0 - smoothstep(FogStart, max(FogEnd, FogStart + 0.001), length(p));
+        vec3 worldOffset = mat3(LyraViewInverse) * p;
+        float environmental = smoothstep(FogDistances.x, max(FogDistances.y, FogDistances.x + 0.001), length(p));
+        float distanceFog = smoothstep(FogDistances.z, max(FogDistances.w, FogDistances.z + 0.001), max(length(worldOffset.xz), abs(worldOffset.y)));
+        float fog = 1.0 - max(environmental, distanceFog) * FogAlpha;
         vec3 albedo = clamp(color.rgb / max(max(color.r, color.g), max(color.b, 0.08)), 0.0, 1.0);
         vec3 energy = texelFetch(Irradiance, pixel, 0).rgb * fog;
         color.rgb = 1.0 - (1.0 - color.rgb) * exp(-albedo * energy);

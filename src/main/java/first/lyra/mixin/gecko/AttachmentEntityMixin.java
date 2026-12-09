@@ -2,18 +2,15 @@ package first.lyra.mixin.gecko;
 
 import first.lyra.common.attachmentEntity.AttachmentEntity;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import software.bernie.geckolib.animatable.GeoAnimatable;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.util.GeckoLibUtil;
 
 @Mixin(AttachmentEntity.class)
 public abstract class AttachmentEntityMixin implements GeoAnimatable {
 
-    @Shadow
-    protected int tickCount;
     @Unique
     private AnimatableInstanceCache lyra$animationCache;
 
@@ -29,8 +26,4 @@ public abstract class AttachmentEntityMixin implements GeoAnimatable {
         return lyra$animationCache;
     }
 
-    @Override
-    public double getTick(Object object) {
-        return tickCount;
-    }
 }

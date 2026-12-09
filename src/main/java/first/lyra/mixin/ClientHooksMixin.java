@@ -8,7 +8,7 @@ import first.lyra.client.tooltip.RarityTextTooltip;
 import first.lyra.register.LyraDataComponentRegister;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.ClientHooks;
@@ -28,7 +28,7 @@ public class ClientHooksMixin {
     @WrapOperation(method = "gatherTooltipComponentsFromElements", at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;map(Ljava/util/function/Function;)Ljava/util/stream/Stream;"))
     private static Stream<ClientTooltipComponent> renderName(Stream<Either<FormattedText, TooltipComponent>> stream, Function<Either<FormattedText, TooltipComponent>, ClientTooltipComponent> mapper, Operation<Stream<ClientTooltipComponent>> original, @Local(name = "event") RenderTooltipEvent.GatherComponents event) {
         ItemStack stack = event.getItemStack();
-        ResourceLocation rarityId = stack.get(LyraDataComponentRegister.RARITY);
+        Identifier rarityId = stack.get(LyraDataComponentRegister.RARITY);
         Either<FormattedText, TooltipComponent> title = lyra$findTitle(event, rarityId);
         if (title != null) {
             Function<Either<FormattedText, TooltipComponent>, ClientTooltipComponent> vanilla = mapper;
@@ -43,7 +43,7 @@ public class ClientHooksMixin {
     @WrapOperation(method = "gatherTooltipComponentsFromElements", at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;flatMap(Ljava/util/function/Function;)Ljava/util/stream/Stream;"))
     private static Stream<ClientTooltipComponent> renderWrappedName(Stream<Either<FormattedText, TooltipComponent>> stream, Function<Either<FormattedText, TooltipComponent>, Stream<ClientTooltipComponent>> mapper, Operation<Stream<ClientTooltipComponent>> original, @Local(name = "event") RenderTooltipEvent.GatherComponents event) {
         ItemStack stack = event.getItemStack();
-        ResourceLocation rarityId = stack.get(LyraDataComponentRegister.RARITY);
+        Identifier rarityId = stack.get(LyraDataComponentRegister.RARITY);
         Either<FormattedText, TooltipComponent> title = lyra$findTitle(event, rarityId);
         if (title != null) {
             Function<Either<FormattedText, TooltipComponent>, Stream<ClientTooltipComponent>> vanilla = mapper;
@@ -57,7 +57,7 @@ public class ClientHooksMixin {
 
     @Unique
     @Nullable
-    private static Either<FormattedText, TooltipComponent> lyra$findTitle(RenderTooltipEvent.GatherComponents event, @Nullable ResourceLocation rarityId) {
+    private static Either<FormattedText, TooltipComponent> lyra$findTitle(RenderTooltipEvent.GatherComponents event, @Nullable Identifier rarityId) {
         List<Either<FormattedText, TooltipComponent>> elements = event.getTooltipElements();
         if (rarityId != null && !elements.isEmpty()) {
             Either<FormattedText, TooltipComponent> title = elements.getFirst();
@@ -69,7 +69,7 @@ public class ClientHooksMixin {
     }
 
     @Unique
-    private static ClientTooltipComponent lyra$withRenderer(ClientTooltipComponent line, ItemStack stack, ResourceLocation rarityId) {
+    private static ClientTooltipComponent lyra$withRenderer(ClientTooltipComponent line, ItemStack stack, Identifier rarityId) {
         if (line instanceof ClientTextTooltipAccessor text) {
             return new RarityTextTooltip(text.lyra$getText(), stack, rarityId);
         }

@@ -1,6 +1,5 @@
 package first.lyra.provider;
 
-import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -24,13 +23,11 @@ public abstract class LyraAbstractLanguageProvider {
 
     public void init() {
         Optional<IEventBus> optional = ModList.get().getModContainerById(modid).map(ModContainer::getEventBus);
-        optional.ifPresent(eventBus -> eventBus.addListener((GatherDataEvent event) -> {
+        optional.ifPresent(eventBus -> eventBus.addListener((GatherDataEvent.Client event) -> {
             translations();
-            DataGenerator generator = event.getGenerator();
-            PackOutput output = generator.getPackOutput();
-            boolean client = event.includeClient();
-            generator.addProvider(client, new Provider(output, modid, "zh_cn", zh_cnLang));
-            generator.addProvider(client, new Provider(output, modid, "en_us", en_usLang));
+            PackOutput output = event.getGenerator().getPackOutput();
+            event.addProvider(new Provider(output, modid, "zh_cn", zh_cnLang));
+            event.addProvider(new Provider(output, modid, "en_us", en_usLang));
         }));
     }
 

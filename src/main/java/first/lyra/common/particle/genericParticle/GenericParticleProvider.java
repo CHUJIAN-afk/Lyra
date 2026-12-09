@@ -16,7 +16,7 @@ public class GenericParticleProvider implements ParticleProvider<GenericParticle
     }
 
     @Override
-    public Particle createParticle(@NotNull GenericParticleOptions options, @NotNull ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
+    public Particle createParticle(@NotNull GenericParticleOptions options, @NotNull ClientLevel level, double x, double y, double z, double vx, double vy, double vz, net.minecraft.util.RandomSource random) {
         GenericParticleRenderer.add(x, y, z, vx, vy, vz, sprite, options);
         return null;
     }

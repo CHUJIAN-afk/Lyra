@@ -3,10 +3,10 @@ package first.lyra.client.render.rendererHelper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import first.lyra.client.render.LyraRenderTypes;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import org.joml.Matrix4f;
 
 /**
@@ -120,9 +120,9 @@ public class SphereRendererHelper {
         Matrix4f pose = poseStack.last().pose();
 
         // 基础颜色分量：RGB 全层一致，仅 alpha 按层渐变
-        int baseR = FastColor.ARGB32.red(colorRGB);
-        int baseG = FastColor.ARGB32.green(colorRGB);
-        int baseB = FastColor.ARGB32.blue(colorRGB);
+        int baseR = ARGB.red(colorRGB);
+        int baseG = ARGB.green(colorRGB);
+        int baseB = ARGB.blue(colorRGB);
         int baseA = Math.clamp(Math.round(alpha * 255), 0, 255);
 
         for (int layer = 0; layer < layers; layer++) {
@@ -149,7 +149,7 @@ public class SphereRendererHelper {
     private void renderLayer(VertexConsumer consumer, Matrix4f pose, float r,
                              float layerAlpha, int baseR, int baseG, int baseB, int baseA, int sides) {
         int a = Math.clamp(Math.round(baseA * layerAlpha), 0, 255);
-        int vertexColor = FastColor.ARGB32.color(a, baseR, baseG, baseB);
+        int vertexColor = ARGB.color(a, baseR, baseG, baseB);
 
         int stacks = Math.max(2, sides / 2);
 
@@ -190,7 +190,7 @@ public class SphereRendererHelper {
     }
 
     private void emitVertex(VertexConsumer consumer, Matrix4f pose, float x, float y, float z, int color, float u, float v, float nx, float ny, float nz) {
-        consumer.addVertex(pose, x, y, z).setColor(color).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(nx, ny, nz);
+        consumer.addVertex(pose, x, y, z).setColor(color).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(nx, ny, nz);
     }
 
     private static float mix(float a, float b, float t) {

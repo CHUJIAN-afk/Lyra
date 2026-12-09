@@ -1,9 +1,10 @@
 package first.lyra.client.render.model.json;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 
 /**
  * Render options for a static model registered as a vanilla JSON model.
@@ -11,11 +12,11 @@ import net.minecraft.client.resources.model.ModelResourceLocation;
  */
 public final class JsonModelRenderOptions {
 
-    private final ModelResourceLocation model;
+    private final StandaloneModelKey<BlockStateModelPart> model;
     private int color = -1;
-    private int packedLight = LightTexture.FULL_BRIGHT;
+    private int packedLight = LightCoordsUtil.FULL_BRIGHT;
 
-    public JsonModelRenderOptions(ModelResourceLocation model) {
+    public JsonModelRenderOptions(StandaloneModelKey<BlockStateModelPart> model) {
         this.model = model;
     }
 
