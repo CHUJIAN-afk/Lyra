@@ -2,9 +2,10 @@ package first.lyra.client.render;
 
 import first.lyra.common.particle.genericParticle.GenericParticleOptions;
 import first.lyra.mixin.ParticleSpriteSetAccessor;
+import com.mojang.blaze3d.opengl.GlSampler;
+import com.mojang.blaze3d.opengl.GlTexture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.SpriteSet;
-import com.mojang.blaze3d.opengl.GlTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
@@ -89,7 +90,8 @@ public final class GenericParticleRenderer {
             glActiveTexture(GL_TEXTURE2);
             int previousBufferTexture = glGetInteger(GL_TEXTURE_BINDING_BUFFER);
             glActiveTexture(activeTexture);
-            shader.setSampler("Sampler0", ((GlTexture) minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES).getTexture()).glId());
+            var atlas = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES);
+            shader.setSampler("Sampler0", ((GlTexture) atlas.getTexture()).glId());
             shader.setSampler("Sampler2", ((GlTexture) minecraft.gameRenderer.lightmap().texture()).glId());
             shader.safeGetUniform("ModelViewMat").set(event.getModelViewMatrix());
             shader.safeGetUniform("ProjMat").set(frame.projectionMatrix);
@@ -109,6 +111,7 @@ public final class GenericParticleRenderer {
                 shader.safeGetUniform("CenterColor").set((key.center >> 16 & 255) / 255F, (key.center >> 8 & 255) / 255F, (key.center & 255) / 255F);
                 shader.safeGetUniform("EdgeColor").set((key.edge >> 16 & 255) / 255F, (key.edge >> 8 & 255) / 255F, (key.edge & 255) / 255F);
                 shader.apply();
+                glBindSampler(0, ((GlSampler) atlas.getSampler()).getId());
                 glActiveTexture(GL_TEXTURE2);
                 glBindTexture(GL_TEXTURE_BUFFER, frames.texture);
                 glUniform1i(glGetUniformLocation(shader.getId(), "SpriteFrames"), 2);
