@@ -1,8 +1,8 @@
-# Lyra 26.1.2.41 / NeoForge
+# Lyra 26.1.2.42 / NeoForge
 
 Lyra 自带动态光照和特效合成管线，不再需要 Photon、LDLib2 或 KilaGraph。Registrate 继续以 jarjar 内置。GeckoLib 仅为可选联动，使用 Geo 虚拟实体渲染器的子模组需要自行声明 GeckoLib 5.5.3 前置。
 
-目标环境：Minecraft 26.1.2、NeoForge 26.1.2.130、Java 25。使用 Gradle Wrapper 构建；本地依赖坐标为 first:Lyra:26.1.2.41。
+目标环境：Minecraft 26.1.2、NeoForge 26.1.2.130、Java 25。使用 Gradle Wrapper 构建；本地依赖坐标为 first:Lyra:26.1.2.42。
 
 ## 动态光照
 
