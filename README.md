@@ -1,4 +1,4 @@
-# Lyra 1.20.1.42 / Forge
+# Lyra 1.20.1.43 / Forge
 
 Lyra 自带动态光照和特效合成管线，不再需要 Photon、LDLib2 或 KilaGraph。Registrate 继续以 jarjar 内置。GeckoLib 仅为可选联动，使用 Geo 虚拟实体渲染器的子模组需要自行声明 GeckoLib 4.8.4 前置。
 
@@ -96,7 +96,11 @@ return super.createContext(entity, visualNode, partialTick, packedLight)
 
 普通实体可实现 `IPathEntity` 接入同一套路径关键帧与字段同步，或仅实现 `ISyncEntity` 注册同步字段。在实体 NBT 方法中委托 `saveSyncFields` / `loadSyncFields`，已注册字段自动保存和恢复。完整实体、客户端翻滚变换和继承接法见 [普通实体接入示例](docs/entity-path-sync.md)。
 
-`PathNode` 继续作为逻辑关键帧，位置、碰撞、历史节点和 `PlannedPath.run` 回调沿用原有逐 tick 推进。可在服务端为逻辑区间添加 `RenderKeyframe`，客户端仅在渲染时使用，不增加逻辑 tick 或触发回调。
+`PathNode` 继续作为逻辑关键帧，位置、历史节点和 `PlannedPath.run` 回调沿用原有逐 tick 推进。可在服务端为逻辑区间添加 `RenderKeyframe`，不增加逻辑 tick 或触发额外回调。
+
+实现 `IEntityCollision` 的附件实体会在服务端沿中间关键帧分段检测碰撞，段内位置线性插值、朝向按四元数最短弧插值。同一 tick 内按首次命中的采样时间排序，折返经过同一目标只计一次。没有中间关键帧时仍按原有方式扫掠并选取距起点最近的命中点。
+
+单 tick 内，若上一位置或任一中间关键帧距当前位置超过 32 格，实体和方块碰撞会以当前位置为锚点，将整条轨迹等比缩放到最远点距锚点 32 格后再检测。缩放不会改写真实位置、历史记录、渲染关键帧或碰撞盒尺寸。方块碰撞沿各段移动，在受阻或上台阶时结束本次路径；实体碰撞只检测已走过的部分。
 
 曲线路径可直接采样：
 

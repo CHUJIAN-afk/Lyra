@@ -139,6 +139,31 @@ class PathAndGeometryApiTest {
     }
 
     @Test
+    void collisionPathScalesAroundDestinationAndPreservesKeyframes() {
+        var entity = new AttachmentEntity(() -> null) {
+            @Override
+            protected void registerSyncFields(SyncFieldDispatcher fields) {
+            }
+        };
+        Vec3 anchor = new Vec3(17000000, 64, -24000000);
+        PathNode start = new PathNode(anchor.add(0, 128, 0), 30, 0, 0);
+        PathNode end = new PathNode(anchor, 60, 30, 15);
+        var bend = new RenderKeyframe(0.25f, new PathNode(anchor.add(8, 64, 4), 10, 20, 30));
+        entity.init(start);
+        entity.setCurrentPathNode(end);
+        entity.setRenderKeyframes(List.of(new RenderKeyframe(0, start), bend, new RenderKeyframe(1, end)));
+        var path = entity.collisionPath();
+        assertEquals(start.modifyPos(anchor.add(0, 32, 0)), path.start());
+        assertEquals(List.of(new RenderKeyframe(0.25f, bend.node().modifyPos(anchor.add(2, 16, 1)))), path.frames());
+        assertSame(end, path.end());
+        assertSame(start, entity.getHistoryNodes().get(0));
+        assertSame(bend, entity.getRenderKeyframes().get(1));
+        entity.init(end);
+        entity.setRenderKeyframes(List.of(new RenderKeyframe(0.5f, start)));
+        assertEquals(anchor.add(0, 32, 0), entity.collisionPath().frames().get(0).node().pos());
+    }
+
+    @Test
     void obbBoundingBoxAndIntersection() {
         OBB axisAligned = new OBB(Vec3.ZERO, new Vec3(2, 2, 2), 0, 0, 0);
         assertEquals(new AABB(-1, -1, -1, 1, 1, 1), axisAligned.getBoundingBox());
@@ -150,6 +175,12 @@ class PathAndGeometryApiTest {
         assertTrue(rotated.getBoundingBox().getXsize() > 7.0);
         assertTrue(rotated.intersects(new AABB(2.0, -0.5, 2.0, 3.0, 0.5, 3.0)));
         assertFalse(rotated.intersects(new AABB(2.0, -0.5, -3.0, 3.0, 0.5, -2.0)));
+
+        OBB skew = new OBB(Vec3.ZERO, new Vec3(0.5, 0.5, 4), 45, 45, 0);
+        AABB target = new AABB(-2, -0.25, -0.25, -1, 0.75, 0.75);
+        assertTrue(skew.getBoundingBox().intersects(target));
+        assertFalse(skew.intersects(target));
+        assertTrue(skew.intersects(target.move(0.75, 0, 0)));
     }
 
     @Test
