@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "lyra:return_path_hits_once_in_time_order",
+  "max_ticks": 100,
+  "structure": "lyra:sync_empty"
+}

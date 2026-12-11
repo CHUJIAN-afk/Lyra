@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "lyra:teleport_keeps_last32_blocks",
+  "max_ticks": 100,
+  "structure": "lyra:sync_empty"
+}

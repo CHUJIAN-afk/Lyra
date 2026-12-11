@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "lyra:offset_sweep_keeps_nearest_hit_and_order",
+  "max_ticks": 100,
+  "structure": "lyra:sync_empty"
+}

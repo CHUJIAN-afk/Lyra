@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "lyra:sampled_path_follows_bend_instead_of_chord",
+  "max_ticks": 100,
+  "structure": "lyra:sync_empty"
+}

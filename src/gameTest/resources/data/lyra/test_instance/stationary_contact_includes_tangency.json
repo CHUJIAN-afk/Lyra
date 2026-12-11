@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "lyra:stationary_contact_includes_tangency",
+  "max_ticks": 100,
+  "structure": "lyra:sync_empty"
+}

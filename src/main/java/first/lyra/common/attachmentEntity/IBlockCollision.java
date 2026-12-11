@@ -6,7 +6,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -47,36 +46,62 @@ public interface IBlockCollision<T extends AttachmentEntity & IMomentumAttachmen
         return result;
     }
 
-    @SuppressWarnings("unchecked")
     default void blockCollision() {
+        blockCollision(0.8, 0);
+    }
+
+    @SuppressWarnings("unchecked")
+    default void blockCollision(double groundDamping, double stepHeight) {
         T entity = (T) this;
-        ArrayList<PathNode> history = entity.getHistoryNodes();
-        if (canCollideWithBlocks() && !history.isEmpty()) {
-            Vec3 from = history.getFirst().pos();
-            Vec3 motion = entity.getCurrentPathNode().pos().subtract(from);
+        if (canCollideWithBlocks() && !entity.getHistoryNodes().isEmpty()) {
+            AttachmentEntity.CollisionPath path = entity.collisionPath();
+            List<RenderKeyframe> frames = path.frames();
+            Vec3 from = path.start().pos();
             Level level = entity.getLevel();
-            // 使用原版碰撞检测算法
-            Vec3 correctedMotion = Entity.collideBoundingBox(null, motion, getBlockCollisionBox().move(from), level, List.of());
-            Vec3 correctedPos = from.add(correctedMotion);
-            entity.currentPathNode = new PathNode(correctedPos, entity.currentPathNode.yaw(), entity.currentPathNode.pitch(), entity.currentPathNode.roll());
-            boolean collisionX = correctedMotion.x != motion.x;
-            boolean collisionY = correctedMotion.y != motion.y;
-            boolean collisionZ = correctedMotion.z != motion.z;
-            // 被底部方块支撑：原运动向下且 Y 轴被碰撞截断（即落地）
-            boolean onGround = motion.y < 0 && collisionY;
-            if (onGround) {
-                Vec3 velocity = entity.getVelocity();
-                entity.setVelocity(new Vec3(velocity.x() * 0.8, velocity.y(), velocity.z() * 0.8));
-            }
-            float elasticity = getElasticity();
-            Vec3 velocity = entity.getVelocity();
-            entity.setVelocity(new Vec3(
-                    collisionX ? resolveVelocity(velocity.x, motion.x, elasticity) : velocity.x,
-                    collisionY ? resolveVelocity(velocity.y, motion.y, elasticity) : velocity.y,
-                    collisionZ ? resolveVelocity(velocity.z, motion.z, elasticity) : velocity.z));
-            if (collisionX || collisionY || collisionZ) {
-                entity.setPath(List.of(entity.currentPathNode));
-                onBlockCollision(new CollisionContext(correctedPos, collisionX, collisionY, collisionZ, onGround));
+            AABB box = getBlockCollisionBox();
+            for (int index = 0; index <= frames.size(); index++) {
+                PathNode to = index < frames.size() ? frames.get(index).node() : path.end();
+                Vec3 motion = to.pos().subtract(from);
+                if (motion.lengthSqr() == 0) {
+                    continue;
+                }
+                Vec3 corrected = Entity.collideBoundingBox(null, motion, box.move(from), level, List.of());
+                boolean collisionX = corrected.x != motion.x;
+                boolean collisionY = corrected.y != motion.y;
+                boolean collisionZ = corrected.z != motion.z;
+                if (collisionX || collisionY || collisionZ) {
+                    boolean stepped = false;
+                    if (stepHeight > 0 && motion.y <= 0 && (collisionX || collisionZ)) {
+                        Vec3 horizontal = new Vec3(motion.x, 0, motion.z);
+                        AABB raisedBox = box.move(from.add(0, stepHeight, 0));
+                        Vec3 raised = Entity.collideBoundingBox(null, horizontal, raisedBox, level, List.of());
+                        if (raised.x == motion.x && raised.z == motion.z
+                                && Entity.collideBoundingBox(null, new Vec3(0, -0.05, 0), raisedBox.move(raised), level, List.of()).y != -0.05) {
+                            corrected = new Vec3(motion.x, stepHeight, motion.z);
+                            stepped = true;
+                        }
+                    }
+                    PathNode stop = to.modifyPos(from.add(corrected));
+                    entity.setPath(List.of(stop));
+                    if (entity instanceof IEntityCollision<?>) {
+                        entity.blockedPath = new AttachmentEntity.CollisionPath(path.start(), frames.subList(0, index), stop);
+                    }
+                    if (!stepped) {
+                        boolean onGround = motion.y < 0 && collisionY;
+                        Vec3 velocity = entity.getVelocity();
+                        if (onGround) {
+                            velocity = velocity.multiply(groundDamping, 1, groundDamping);
+                        }
+                        float elasticity = getElasticity();
+                        entity.setVelocity(new Vec3(
+                                collisionX ? resolveVelocity(velocity.x, motion.x, elasticity) : velocity.x,
+                                collisionY ? resolveVelocity(velocity.y, motion.y, elasticity) : velocity.y,
+                                collisionZ ? resolveVelocity(velocity.z, motion.z, elasticity) : velocity.z));
+                        onBlockCollision(new CollisionContext(stop.pos(), collisionX, collisionY, collisionZ, onGround));
+                    }
+                    break;
+                }
+                from = to.pos();
             }
         }
     }

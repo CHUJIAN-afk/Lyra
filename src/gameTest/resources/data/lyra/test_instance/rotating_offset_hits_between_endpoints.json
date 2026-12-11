@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "lyra:rotating_offset_hits_between_endpoints",
+  "max_ticks": 100,
+  "structure": "lyra:sync_empty"
+}

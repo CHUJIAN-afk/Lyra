@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "lyra:keyframed_rotation_matches_render_pose",
+  "max_ticks": 100,
+  "structure": "lyra:sync_empty"
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "lyra:skew_edges_require_cross_axis_test",
+  "max_ticks": 100,
+  "structure": "lyra:sync_empty"
+}
