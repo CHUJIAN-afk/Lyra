@@ -37,6 +37,7 @@ public abstract class AttachmentEntity {
     protected boolean clientInit = false;
     protected PathNode currentPathNode = null;
     private List<RenderKeyframe> renderKeyframes = List.of();
+    CollisionPath blockedPath;
     private int lastRenderTick = -1;
     private boolean renderKeyframesActive;
 
@@ -113,6 +114,42 @@ public abstract class AttachmentEntity {
     public void tick() {
     }
 
+    record CollisionPath(PathNode start, List<RenderKeyframe> frames, PathNode end) {
+    }
+
+    /** 方块和实体共用同一条以落点为锚的碰撞路径，不改写历史节点及渲染关键帧。 */
+    CollisionPath collisionPath() {
+        if (blockedPath != null) {
+            return blockedPath;
+        }
+        PathNode start = getHistoryNodes().getFirst();
+        Vec3 anchor = currentPathNode.pos();
+        List<RenderKeyframe> frames = getRenderKeyframes();
+        if (!frames.isEmpty()) {
+            int first = frames.getFirst().partialTick() == 0 ? 1 : 0;
+            int last = frames.getLast().partialTick() == 1 ? frames.size() - 1 : frames.size();
+            frames = frames.subList(first, last);
+        }
+        double maxDistanceSqr = anchor.distanceToSqr(start.pos());
+        for (RenderKeyframe frame : frames) {
+            maxDistanceSqr = Math.max(maxDistanceSqr, anchor.distanceToSqr(frame.node().pos()));
+        }
+        double limit = 32;
+        if (maxDistanceSqr > limit * limit) {
+            double scale = limit / Math.sqrt(maxDistanceSqr);
+            start = start.modifyPos(anchor.lerp(start.pos(), scale));
+            if (!frames.isEmpty()) {
+                List<RenderKeyframe> scaled = new ArrayList<>(frames.size());
+                for (RenderKeyframe frame : frames) {
+                    PathNode node = frame.node();
+                    scaled.add(new RenderKeyframe(frame.partialTick(), node.modifyPos(anchor.lerp(node.pos(), scale))));
+                }
+                frames = scaled;
+            }
+        }
+        return new CollisionPath(start, frames, currentPathNode);
+    }
+
     public final void tickCurrentPathNode() {
         Level level = getLevel();
         if (!level.isClientSide()) {
@@ -123,6 +160,7 @@ public abstract class AttachmentEntity {
             if (this instanceof IEntityCollision<?> iEntityCollision) {
                 iEntityCollision.entityCollision();
             }
+            blockedPath = null;
             renderKeyframes = List.of();
             renderKeyframesActive = false;
         } else {
@@ -156,6 +194,7 @@ public abstract class AttachmentEntity {
 
     public void setPlannedPath(PlannedPath path) {
         currentPlannedPath = path;
+        blockedPath = null;
         renderKeyframes = List.of();
     }
 
@@ -194,6 +233,7 @@ public abstract class AttachmentEntity {
 
     public void init(PathNode node) {
         this.clientInit = false;
+        blockedPath = null;
         this.currentPathNode = node;
         this.historyNodes.clear();
         this.historyNodes.add(node);
